@@ -16,6 +16,25 @@
             org.springframework.web.context.ContextLoaderListener
         </listener-class>
     </listener>
+    <!-- 统一请求/响应编码为 UTF-8。缺少此过滤器时，POST 表单体按 Servlet 规范默认以
+         ISO-8859-1 解码，导致中文搜索（如按书名查询）失效。 -->
+    <filter>
+        <filter-name>encodingFilter</filter-name>
+        <filter-class>org.springframework.web.filter.CharacterEncodingFilter</filter-class>
+        <init-param>
+            <param-name>encoding</param-name>
+            <param-value>UTF-8</param-value>
+        </init-param>
+        <init-param>
+            <param-name>forceEncoding</param-name>
+            <param-value>true</param-value>
+        </init-param>
+    </filter>
+    <filter-mapping>
+        <filter-name>encodingFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+
     <!-- spring MVC 的主控servlet -->
     <servlet>
         <servlet-name>book</servlet-name>

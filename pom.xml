@@ -15,7 +15,9 @@
         <maven.compiler.source>1.8</maven.compiler.source>
         <maven.compiler.target>1.8</maven.compiler.target>
         <spring.version>4.2.2.RELEASE</spring.version>
-        <mysql.version>5.1.29</mysql.version>
+        <!-- 原为 5.1.29，该版本无法解析 MySQL 8.0 的握手协议
+             （NullPointerException: serverVariables is null），升级至 8.0.33 -->
+        <mysql.version>8.0.33</mysql.version>
         <servlet.version>3.0-alpha-1</servlet.version>
         <aspectj.version>1.8.1</aspectj.version>
         <commons-codec.version>1.9</commons-codec.version>
@@ -113,7 +115,22 @@
 
     <build>
         <plugins>
-            <!-- jetty插件 -->
+            <!-- Tomcat7 插件：Jetty 6 的 JSP 引擎在 Java 21 上无法工作
+                 （NoClassDefFoundError: JspApplicationContextImpl）。
+                 path 必须为根路径：JSP 中的链接/跳转均为绝对路径（如 /api/loginCheck、
+                 /admin_main.html），若部署到 /book 等子路径下会全部 404。 -->
+            <plugin>
+                <groupId>org.apache.tomcat.maven</groupId>
+                <artifactId>tomcat7-maven-plugin</artifactId>
+                <version>2.2</version>
+                <configuration>
+                    <port>9000</port>
+                    <path>/</path>
+                    <uriEncoding>UTF-8</uriEncoding>
+                </configuration>
+            </plugin>
+
+            <!-- jetty插件（已弃用：Jetty 6 的 JSP 引擎不兼容 Java 17+，保留仅供参考） -->
             <plugin>
                 <groupId>org.mortbay.jetty</groupId>
                 <artifactId>maven-jetty-plugin</artifactId>

@@ -11,7 +11,23 @@
         http://www.springframework.org/schema/mvc
         http://www.springframework.org/schema/mvc/spring-mvc-3.0.xsd ">
     <!-- 扫描web包，应用Spring的注解 -->
-    <context:component-scan base-package="com.book.web"/>
+    <!-- 排除 WebConfig：它是从作者 Blog 项目带过来的死代码，视图前缀指向不存在的 /WEB-INF/views/，
+         且其 viewResolver 会与本文件的 InternalResourceViewResolver 冲突。
+         它在 Java 17+ 上还会触发 CGLIB 的 InaccessibleObjectException（spring 4.2.2 兼容问题）。 -->
+    <context:component-scan base-package="com.book.web">
+        <context:exclude-filter type="regex" expression="com\.book\.web\.WebConfig"/>
+    </context:component-scan>
+
+    <!-- 启用注解驱动的 MVC。注意：不能省略此行——DispatcherServlet 只要检测到容器中存在任意
+         HandlerMapping bean（下面的 mvc:resources 就会注册一个），就不再注册默认的
+         DefaultAnnotationHandlerMapping，导致所有 @Controller 失配。 -->
+    <mvc:annotation-driven/>
+
+    <!-- 静态资源映射：JSP 中引用的是 css/、js/、img/ 前缀，而文件位于 static/ 目录下。
+         原先由 WebConfig.addResourceHandlers() 提供，改为在此处用 XML 声明（见上方的排除说明）。 -->
+    <mvc:resources mapping="/css/**" location="/static/css/"/>
+    <mvc:resources mapping="/js/**" location="/static/js/"/>
+    <mvc:resources mapping="/img/**" location="/static/images/"/>
 
     <!-- 配置视图解析器，将ModelAndView及字符串解析为具体的页面 -->
     <bean

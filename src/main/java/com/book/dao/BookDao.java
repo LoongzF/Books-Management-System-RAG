@@ -41,25 +41,24 @@ public class BookDao {
         String swcx="%"+sw+"%";
         final ArrayList<Book> books=new ArrayList<Book>();
         jdbcTemplate.query(QUERY_BOOK_SQL, new Object[]{swcx,swcx}, new RowCallbackHandler() {
+            // RowCallbackHandler.processRow 本就会对每一行回调一次，
+            // 原先的 beforeFirst() + while(next()) 是多余且错误的（要求可滚动结果集），
+            // 在 MySQL 8 驱动下会抛 TYPE_FORWARD_ONLY 异常。
             public void processRow(ResultSet resultSet) throws SQLException {
-                resultSet.beforeFirst();
-                while (resultSet.next()){
-                    Book book =new Book();
-                    book.setAuthor(resultSet.getString("author"));
-                    book.setBookId(resultSet.getLong("book_id"));
-                    book.setClassId(resultSet.getInt("class_id"));
-                    book.setIntroduction(resultSet.getString("introduction"));
-                    book.setIsbn(resultSet.getString("isbn"));
-                    book.setLanguage(resultSet.getString("language"));
-                    book.setName(resultSet.getString("name"));
-                    book.setPressmark(resultSet.getInt("pressmark"));
-                    book.setPubdate(resultSet.getDate("pubdate"));
-                    book.setPrice(resultSet.getBigDecimal("price"));
-                    book.setState(resultSet.getInt("state"));
-                    book.setPublish(resultSet.getString("publish"));
-                    books.add(book);
-                }
-
+                Book book =new Book();
+                book.setAuthor(resultSet.getString("author"));
+                book.setBookId(resultSet.getLong("book_id"));
+                book.setClassId(resultSet.getInt("class_id"));
+                book.setIntroduction(resultSet.getString("introduction"));
+                book.setIsbn(resultSet.getString("isbn"));
+                book.setLanguage(resultSet.getString("language"));
+                book.setName(resultSet.getString("name"));
+                book.setPressmark(resultSet.getInt("pressmark"));
+                book.setPubdate(resultSet.getDate("pubdate"));
+                book.setPrice(resultSet.getBigDecimal("price"));
+                book.setState(resultSet.getInt("state"));
+                book.setPublish(resultSet.getString("publish"));
+                books.add(book);
             }
         });
         return books;
@@ -69,24 +68,22 @@ public class BookDao {
         final ArrayList<Book> books=new ArrayList<Book>();
 
         jdbcTemplate.query(QUERY_ALL_BOOKS_SQL, new RowCallbackHandler() {
+            // 同上：processRow 已是逐行回调，无需 beforeFirst() 与内层 while
             public void processRow(ResultSet resultSet) throws SQLException {
-                resultSet.beforeFirst();
-                    while (resultSet.next()){
-                        Book book =new Book();
-                        book.setPrice(resultSet.getBigDecimal("price"));
-                        book.setState(resultSet.getInt("state"));
-                        book.setPublish(resultSet.getString("publish"));
-                        book.setPubdate(resultSet.getDate("pubdate"));
-                        book.setName(resultSet.getString("name"));
-                        book.setIsbn(resultSet.getString("isbn"));
-                        book.setClassId(resultSet.getInt("class_id"));
-                        book.setBookId(resultSet.getLong("book_id"));
-                        book.setAuthor(resultSet.getString("author"));
-                        book.setIntroduction(resultSet.getString("introduction"));
-                        book.setPressmark(resultSet.getInt("pressmark"));
-                        book.setLanguage(resultSet.getString("language"));
-                        books.add(book);
-                    }
+                Book book =new Book();
+                book.setPrice(resultSet.getBigDecimal("price"));
+                book.setState(resultSet.getInt("state"));
+                book.setPublish(resultSet.getString("publish"));
+                book.setPubdate(resultSet.getDate("pubdate"));
+                book.setName(resultSet.getString("name"));
+                book.setIsbn(resultSet.getString("isbn"));
+                book.setClassId(resultSet.getInt("class_id"));
+                book.setBookId(resultSet.getLong("book_id"));
+                book.setAuthor(resultSet.getString("author"));
+                book.setIntroduction(resultSet.getString("introduction"));
+                book.setPressmark(resultSet.getInt("pressmark"));
+                book.setLanguage(resultSet.getString("language"));
+                books.add(book);
             }
         });
         return books;

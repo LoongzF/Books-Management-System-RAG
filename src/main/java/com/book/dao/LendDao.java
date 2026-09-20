@@ -52,17 +52,15 @@ public class LendDao {
         final ArrayList<Lend> list=new ArrayList<Lend>();
 
         jdbcTemplate.query(LEND_LIST_SQL, new RowCallbackHandler() {
+            // processRow 已是逐行回调，无需 beforeFirst() 与内层 while
             public void processRow(ResultSet resultSet) throws SQLException {
-                resultSet.beforeFirst();
-                while (resultSet.next()){
-                    Lend lend=new Lend();
-                    lend.setBackDate(resultSet.getDate("back_date"));
-                    lend.setBookId(resultSet.getLong("book_id"));
-                    lend.setLendDate(resultSet.getDate("lend_date"));
-                    lend.setReaderId(resultSet.getInt("reader_id"));
-                    lend.setSernum(resultSet.getLong("sernum"));
-                    list.add(lend);
-                }
+                Lend lend=new Lend();
+                lend.setBackDate(resultSet.getDate("back_date"));
+                lend.setBookId(resultSet.getLong("book_id"));
+                lend.setLendDate(resultSet.getDate("lend_date"));
+                lend.setReaderId(resultSet.getInt("reader_id"));
+                lend.setSernum(resultSet.getLong("sernum"));
+                list.add(lend);
             }
         });
         return list;
@@ -72,17 +70,15 @@ public class LendDao {
         final ArrayList<Lend> list=new ArrayList<Lend>();
 
         jdbcTemplate.query(MY_LEND_LIST_SQL, new Object[]{readerId},new RowCallbackHandler() {
+            // processRow 已是逐行回调，无需 beforeFirst() 与内层 while
             public void processRow(ResultSet resultSet) throws SQLException {
-                resultSet.beforeFirst();
-                while (resultSet.next()){
-                    Lend lend=new Lend();
-                    lend.setBackDate(resultSet.getDate("back_date"));
-                    lend.setBookId(resultSet.getLong("book_id"));
-                    lend.setLendDate(resultSet.getDate("lend_date"));
-                    lend.setReaderId(resultSet.getInt("reader_id"));
-                    lend.setSernum(resultSet.getLong("sernum"));
-                    list.add(lend);
-                }
+                Lend lend=new Lend();
+                lend.setBackDate(resultSet.getDate("back_date"));
+                lend.setBookId(resultSet.getLong("book_id"));
+                lend.setLendDate(resultSet.getDate("lend_date"));
+                lend.setReaderId(resultSet.getInt("reader_id"));
+                lend.setSernum(resultSet.getLong("sernum"));
+                list.add(lend);
             }
         });
         return list;

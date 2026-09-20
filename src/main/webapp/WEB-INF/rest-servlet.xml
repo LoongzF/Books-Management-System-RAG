@@ -10,7 +10,11 @@
         http://www.springframework.org/schema/mvc
         http://www.springframework.org/schema/mvc/spring-mvc-3.0.xsd">
 
-    <context:component-scan base-package="com.blog.web" />
+    <!-- 原为 com.blog.web（拼写错误，是作者 Blog 项目的残留包名），导致 /api/* 无任何 Controller 映射，
+         登录接口 /api/loginCheck 始终 404。WebConfig 同样需排除（见 book-servlet.xml 的说明）。 -->
+    <context:component-scan base-package="com.book.web">
+        <context:exclude-filter type="regex" expression="com\.book\.web\.WebConfig"/>
+    </context:component-scan>
     <mvc:annotation-driven />
 
 

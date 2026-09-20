@@ -8,7 +8,8 @@ import java.util.List;
  * 供后续任务测试使用的 {@link LlmClient} 替身：不访问网络，行为完全确定。
  *
  * <ul>
- *   <li>{@link #embed(List)}：返回按文本内容 hash 生成的伪向量，同一文本始终得到同一向量。</li>
+ *   <li>{@link #embed(List)}：严格 1:1，长度恒等于输入；非空白文本返回按内容 hash 生成的伪向量
+ *       （同一文本始终得到同一向量），空白与 {@code null} 位置返回零向量。</li>
  *   <li>{@link #chat(List)}：返回 {@link #setChatResponse(String)} 设定的固定回复，
  *       并把收到的 messages 记录到 {@link #capturedCalls} 供断言。</li>
  *   <li>{@link #setChatThrows(Exception)}：让 {@code chat} 抛异常，用于测试降级路径。</li>
@@ -74,6 +75,10 @@ public class FakeLlmClient implements LlmClient {
         capturedEmbedInputs.clear();
     }
 
+    /**
+     * 与 {@link LlmClient#embed(List)} 的契约一致：长度恒等于 {@code texts.size()}，
+     * 按位置一一对应；空白与 {@code null} 位置返回零向量（见 {@link #pseudoVector(String)}）。
+     */
     @Override
     public List<double[]> embed(List<String> texts) {
         capturedEmbedInputs.add(texts == null ? null : new ArrayList<String>(texts));
@@ -106,14 +111,27 @@ public class FakeLlmClient implements LlmClient {
         return chatResponse;
     }
 
-    /** 同一文本恒得同一向量；首维编码文本 hash，其余填固定值，便于断言顺序。 */
-    private static double[] pseudoVector(String text) {
+    /**
+     * 同一非空白文本恒得同一向量；首维编码文本 hash，其余填固定值，便于断言顺序。
+     *
+     * <p>空白与 {@code null} 文本返回**零向量**，与 {@link ZhipuLlmClient} 的真实行为一致
+     * （真实客户端对空白位置也填零向量）。零向量与任何向量的余弦相似度都是 0，
+     * 因此测试中空白文档同样不会被检索命中。
+     */
+    static double[] pseudoVector(String text) {
         double[] vector = new double[DIM];
-        int hash = text == null ? 0 : text.hashCode();
+        if (isBlank(text)) {
+            return vector;
+        }
         for (int i = 0; i < DIM; i++) {
             vector[i] = 0.1d;
         }
-        vector[0] = hash;
+        vector[0] = text.hashCode();
         return vector;
+    }
+
+    /** 与 {@link ZhipuLlmClient#isBlank(String)} 同一判定：{@code null}、空串、纯空白。 */
+    private static boolean isBlank(String text) {
+        return text == null || text.trim().isEmpty();
     }
 }

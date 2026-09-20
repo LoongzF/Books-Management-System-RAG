@@ -29,6 +29,45 @@ public class FakeLlmClientTest {
         Assert.assertTrue(client.embed(null).isEmpty());
     }
 
+    /**
+     * 与 {@link ZhipuLlmClient} 共享的严格 1:1 契约。
+     * Task 3 会把返回的向量按位置 zip 回文档，所以两个实现的这一行为必须一致。
+     */
+    @Test
+    public void embed空白与null混排时仍与输入等长且空白为零向量() {
+        FakeLlmClient client = new FakeLlmClient();
+        List<String> texts = Arrays.asList("甲", "", "乙", null, "   ", "丙");
+        List<double[]> vecs = client.embed(texts);
+
+        Assert.assertEquals(vecs.size(), texts.size(), "必须与输入等长，否则位置 zip 会错位");
+
+        // 非空白位置：与单独调用同一文本得到的向量一致（真实、非退化）
+        int[] nonBlank = {0, 2, 5};
+        for (int index : nonBlank) {
+            double[] vector = vecs.get(index);
+            Assert.assertEquals(vector.length, FakeLlmClient.DIM);
+            Assert.assertEquals(vector, client.embed(Arrays.asList(texts.get(index))).get(0),
+                    "第 " + index + " 个向量应与单独 embed 该文本一致");
+            Assert.assertFalse(isAllZero(vector), "非空白位置不应是零向量");
+        }
+
+        // 空白/null 位置：零向量
+        int[] blank = {1, 3, 4};
+        for (int index : blank) {
+            Assert.assertEquals(vecs.get(index).length, FakeLlmClient.DIM);
+            Assert.assertTrue(isAllZero(vecs.get(index)), "第 " + index + " 个应为零向量");
+        }
+    }
+
+    private static boolean isAllZero(double[] vector) {
+        for (int i = 0; i < vector.length; i++) {
+            if (vector[i] != 0d) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     @Test
     public void chat返回设定回复并记录收到的messages() {
         FakeLlmClient client = new FakeLlmClient("初始回复");

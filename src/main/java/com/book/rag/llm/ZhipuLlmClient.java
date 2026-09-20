@@ -56,30 +56,83 @@ public class ZhipuLlmClient implements LlmClient {
     // ---------------- embed ----------------
 
     /**
-     * 批量向量化。空白字符串会被过滤（智谱对空 input 返回 400），因此返回列表的长度
-     * 等于入参中**非空白**文本的条数，顺序与这些文本一致；入参全为空白时返回空列表。
+     * 批量向量化，**严格 1:1**：返回列表长度恒等于 {@code texts.size()}，第 i 个向量对应第 i 个输入。
+     *
+     * <p>只有非空白文本会发给智谱（空白 input 会返回 400），返回的向量再按原位置装回；
+     * 空白与 {@code null} 位置填零向量。零向量与任何向量的余弦相似度都是 0，
+     * 因此空白文档永远不会被检索到（无害），同时保证调用方按位置 zip 时不会错位。
      */
     @Override
     public List<double[]> embed(List<String> texts) {
-        List<double[]> result = new ArrayList<double[]>();
         if (texts == null || texts.isEmpty()) {
-            return result;
+            return new ArrayList<double[]>();
         }
 
-        // 过滤空白字符串：智谱对空 input 会返回 400
-        List<String> validTexts = new ArrayList<String>();
-        for (String text : texts) {
-            if (text != null && !text.trim().isEmpty()) {
-                validTexts.add(text);
-            }
-        }
+        List<String> validTexts = nonBlankTexts(texts);
         if (validTexts.isEmpty()) {
-            return result;
+            // 全部为空白：不发请求，但仍返回与入参等长的零向量列表
+            return zeroVectors(texts.size(), properties.getEmbeddingDim());
         }
 
         String url = properties.getApiBase() + PATH_EMBEDDINGS;
         JsonNode root = post(url, buildEmbedBody(validTexts));
-        return parseEmbeddings(root, validTexts.size());
+        return reassemble(texts, parseEmbeddings(root, validTexts.size()), properties.getEmbeddingDim());
+    }
+
+    // ---------------- embed 的纯函数部分（包级可见，便于测试直接验证，不触网） ----------------
+
+    /** 空白判定：{@code null}、空串、纯空白都算空白。 */
+    static boolean isBlank(String text) {
+        return text == null || text.trim().isEmpty();
+    }
+
+    /** 过滤出可以发给智谱的非空白文本，顺序不变。 */
+    static List<String> nonBlankTexts(List<String> texts) {
+        List<String> valid = new ArrayList<String>();
+        for (String text : texts) {
+            if (!isBlank(text)) {
+                valid.add(text);
+            }
+        }
+        return valid;
+    }
+
+    /** 生成 {@code count} 个维度为 {@code dim} 的零向量；每个位置独立分配，避免调用方改到共享数组。 */
+    static List<double[]> zeroVectors(int count, int dim) {
+        List<double[]> zeros = new ArrayList<double[]>(count);
+        for (int i = 0; i < count; i++) {
+            zeros.add(new double[dim]);
+        }
+        return zeros;
+    }
+
+    /**
+     * 把「只含非空白文本的向量」按 {@code texts} 的空白分布装回与入参等长的列表：
+     * 非空白位置依次取 {@code nonBlankVectors}，空白（含 {@code null}）位置填零向量。
+     *
+     * <p>零向量与任何向量的余弦相似度都是 0，因此空白文档永远不会被检索到（无害），
+     * 而位置对齐对调用方始终成立。纯函数，测试可直接验证。
+     */
+    static List<double[]> reassemble(List<String> texts, List<double[]> nonBlankVectors, int dim) {
+        List<double[]> result = new ArrayList<double[]>(texts.size());
+        int cursor = 0;
+        for (String text : texts) {
+            if (isBlank(text)) {
+                result.add(new double[dim]);
+            } else {
+                if (cursor >= nonBlankVectors.size()) {
+                    throw new IllegalStateException("非空白向量条数 " + nonBlankVectors.size()
+                            + " 少于非空白文本条数，无法对齐");
+                }
+                result.add(nonBlankVectors.get(cursor));
+                cursor++;
+            }
+        }
+        if (cursor != nonBlankVectors.size()) {
+            throw new IllegalStateException("非空白向量条数 " + nonBlankVectors.size()
+                    + " 多于非空白文本条数 " + cursor + "，无法对齐");
+        }
+        return result;
     }
 
     /**

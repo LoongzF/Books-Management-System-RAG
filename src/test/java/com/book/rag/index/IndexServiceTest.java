@@ -9,6 +9,7 @@ import com.book.rag.model.RagDocument;
 import com.book.rag.vector.InMemoryVectorStore;
 import com.book.rag.vector.JdbcVectorStore;
 import com.book.rag.vector.VectorStore;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.context.support.ClassPathXmlApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
@@ -337,18 +338,90 @@ public class IndexServiceTest {
 
     @Test
     public void 未启用时rebuildIfNeeded直接返回null且不调embed() {
-        RagProperties disabled = new RagProperties();
-        disabled.setApiKeyFromEnv("");     // 无 Key → isEnabled() 为 false
-        disabled.setApiKeyFromFile("");
-
         InMemoryVectorStore store = new InMemoryVectorStore();
         FakeLlmClient fake = new FakeLlmClient();
         IndexService service = fixedCorpusService(syntheticBooks(2), store, fake);
-        service.setRagProperties(disabled);
+        service.setRagProperties(disabledProperties());
 
         Assert.assertNull(service.rebuildIfNeeded());
         Assert.assertTrue(fake.getCapturedEmbedInputs().isEmpty(), "未启用时不得发起 API 调用");
         Assert.assertEquals(store.count(), 0);
+    }
+
+    /**
+     * 回归：未启用必须走 {@code disabled} 这一条独立信号，<b>不能</b>复用 {@code failed}。
+     *
+     * <p>历史问题：早先版本对 {@code !isEnabled()} 返回 {@code failed=true} 且不写
+     * {@code lastError}，于是出现 {@code isFailed()==true} ∧ {@code lastError==null}
+     * 的自相矛盾状态 —— 管理端会显示"失败但没有原因"。
+     */
+    @Test
+    public void 未启用时是disabled而非failed且计数全零() {
+        InMemoryVectorStore store = new InMemoryVectorStore();
+        FakeLlmClient fake = new FakeLlmClient();
+        IndexService service = fixedCorpusService(syntheticBooks(3), store, fake);
+        service.setRagProperties(disabledProperties());
+
+        IndexStats stats = service.rebuildAll();
+
+        Assert.assertTrue(stats.isDisabled(), "未启用应打 disabled 标记");
+        Assert.assertFalse(stats.isFailed(), "未启用是正常配置，不是失败");
+        Assert.assertFalse(stats.hasChanges());
+        Assert.assertEquals(stats.getInserted(), 0);
+        Assert.assertEquals(stats.getUpdated(), 0);
+        Assert.assertEquals(stats.getDeleted(), 0);
+        Assert.assertEquals(stats.getUnchanged(), 0);
+
+        Assert.assertEquals(store.count(), 0, "未启用不得写库");
+        Assert.assertTrue(fake.getCapturedEmbedInputs().isEmpty(), "未启用不得调 API");
+        Assert.assertNull(service.getStatus().getLastError(), "未启用不得记 lastError");
+    }
+
+    /**
+     * 回归：{@code disabled} 与 {@code failed} 是一对互斥信号 ——
+     * 未启用时 {@code failed=false 且 lastError 为空}，真正失败时
+     * {@code disabled=false 且 lastError 非空}。这个配对正是本次修复的要点。
+     */
+    @Test
+    public void disabled与failed互斥_失败时必带非空lastError() {
+        // 反例一：未启用 → disabled=true / failed=false / lastError=null
+        IndexService off = fixedCorpusService(syntheticBooks(2), new InMemoryVectorStore(),
+                new FakeLlmClient());
+        off.setRagProperties(disabledProperties());
+        IndexStats offStats = off.rebuildAll();
+        Assert.assertTrue(offStats.isDisabled());
+        Assert.assertFalse(offStats.isFailed());
+        Assert.assertNull(off.getStatus().getLastError());
+
+        // 反例二：真正的异常 → disabled=false / failed=true / lastError 非空
+        IndexService failing = fixedCorpusService(syntheticBooks(2), new InMemoryVectorStore(),
+                new ThrowingLlmClient());
+        IndexStats failedStats = failing.rebuildAll();
+        Assert.assertFalse(failedStats.isDisabled(), "真正的失败不是'未启用'");
+        Assert.assertTrue(failedStats.isFailed());
+        String lastError = failing.getStatus().getLastError();
+        Assert.assertNotNull(lastError, "failed 必须伴随非空 lastError");
+        Assert.assertFalse(lastError.trim().isEmpty(), "failed 必须伴随非空 lastError");
+    }
+
+    /**
+     * Task 5 会把 {@link IndexStats} 直接转 JSON 返回给管理端，因此
+     * {@code disabled} 必须是 Jackson 能识别的属性名（{@code isDisabled()} → {@code "disabled"}），
+     * 否则前端拿不到这个状态、又会把它当失败处理。
+     */
+    @Test
+    public void disabled标记可被Jackson序列化供管理端消费() throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
+
+        String json = mapper.writeValueAsString(IndexStats.disabled());
+        Assert.assertTrue(json.contains("\"disabled\":true"), "实际 JSON：" + json);
+        Assert.assertTrue(json.contains("\"failed\":false"), "实际 JSON：" + json);
+        Assert.assertTrue(json.contains("\"inserted\":0"), "实际 JSON：" + json);
+
+        IndexStats failure = new IndexStats();
+        failure.setFailed(true);
+        String failedJson = mapper.writeValueAsString(failure);
+        Assert.assertTrue(failedJson.contains("\"disabled\":false"), "实际 JSON：" + failedJson);
     }
 
     // ---------------- 状态 ----------------
@@ -565,6 +638,14 @@ public class IndexServiceTest {
     private static RagProperties enabledProperties() {
         RagProperties properties = new RagProperties();
         properties.setApiKeyFromEnv("t3-test-key-not-real");
+        return properties;
+    }
+
+    /** 测试用配置：两个来源都清空 → {@code isEnabled()} 为 false（模拟"没配 Key"的默认状态）。 */
+    private static RagProperties disabledProperties() {
+        RagProperties properties = new RagProperties();
+        properties.setApiKeyFromEnv("");
+        properties.setApiKeyFromFile("");
         return properties;
     }
 

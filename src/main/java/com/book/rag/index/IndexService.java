@@ -51,6 +51,11 @@ import java.util.Set;
  * 记入 {@link IndexStatus#getLastError()} 并返回。API Key 未配、大模型不可用、网络不通，
  * 应用都必须照常启动 —— RAG 是附加模块，不得成为启动的单点故障。
  *
+ * <p><b>未启用不等于失败</b>：{@code rag.enabled=false} 或未配置 API Key 时，
+ * {@link #rebuildAll()} 返回 {@link IndexStats#isDisabled()} 为 true 的零计数统计
+ * （{@link IndexStats#isFailed()} 为 false、不写 {@code lastError}），
+ * 管理端据此提示"未启用"而不是"失败但没原因"。
+ *
  * <p>本类不在构造时读取任何配置：{@code rag.enabled} 是每次调用时现读的，
  * 这样测试与运维都能在运行中改配置并立即生效。
  *
@@ -111,13 +116,17 @@ public class IndexService {
 
     /**
      * 全量比对 + 增量重建。无变化时也返回全 {@code unchanged} 的统计（不改库、不调 API）。
-     * 出现异常时不向上抛，转为 {@link IndexStats#isFailed()} 与 {@link IndexStatus#getLastError()}。
+     *
+     * <p>三种结果互斥：<b>未启用</b> → {@link IndexStats#isDisabled()} 为 true、零计数、
+     * 不写 {@code lastError}；<b>正常</b> → 四个计数描述本次增量；<b>失败</b> → 不向上抛，
+     * 转为 {@link IndexStats#isFailed()} 且 {@link IndexStatus#getLastError()} 非空。
+     * {@code failed} 与 {@code disabled} 永不同时为 true。
      */
     public IndexStats rebuildAll() {
         if (!isEnabled()) {
-            // 未启用是正常配置而非错误，故不写 lastError
+            // 未启用是正常配置而非错误：用 disabled 区别于 failed，故不写 lastError
             log.info("RAG 未启用（rag.enabled=false 或未配置 API Key），跳过索引重建");
-            return failed();
+            return IndexStats.disabled();
         }
         try {
             IndexStats stats = doRebuild();
@@ -138,7 +147,7 @@ public class IndexService {
      */
     public IndexStats rebuildIfNeeded() {
         IndexStats stats = rebuildAll();
-        if (stats.isFailed() || !stats.hasChanges()) {
+        if (stats.isFailed() || stats.isDisabled() || !stats.hasChanges()) {
             return null;
         }
         return stats;

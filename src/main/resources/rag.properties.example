@@ -1,0 +1,15 @@
+# RAG 模块配置模板。
+# 复制为 rag.properties 后按需修改；rag.properties 已被 .gitignore 忽略，不会提交。
+#
+# API Key 请勿写入本文件，改用环境变量 ZHIPU_API_KEY（优先级高于此处配置）：
+#   Git Bash:  export ZHIPU_API_KEY="你的key"
+# 环境变量缺失时才会回退到下面的 rag.api.key。
+rag.enabled=true
+rag.api.key=
+rag.api.base=https://open.bigmodel.cn/api/paas/v4
+rag.embedding.model=embedding-3
+rag.embedding.dim=1024
+rag.chat.model=glm-4-flash
+rag.chat.timeout.ms=8000
+rag.retrieval.topk=4
+rag.chat.history.max=10

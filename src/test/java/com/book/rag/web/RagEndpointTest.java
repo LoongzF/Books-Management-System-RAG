@@ -56,9 +56,10 @@ public class RagEndpointTest {
     /**
      * 未登录访问管理端<b>全部四个</b>接口都必须被拒绝。
      *
-     * <p>刻意让 RAG 处于<b>已启用</b>状态：若校验顺序写反（先判 {@code isEnabled()}
-     * 再判登录态），未登录的调用方会从 {@code 503} 与 {@code 403} 的差别里推断出
-     * "本模块已配置 Key"。断言 403 同时锁住了"拒绝"与"不泄露配置"两件事。
+     * <p>本用例只覆盖"端别隔离"这一侧：配置是<b>已启用</b>的，两种校验顺序在这里都给出
+     * {@code 403}，因此它<b>不</b>能锁住顺序。顺序由
+     * {@link #未登录访问未启用的管理端返回403而非503()} 单独钉住 ——
+     * 那条用"未登录 × 未启用"两个条件同时在场，只有"先判登录态"才通得过。
      */
     @Test
     public void 未登录访问管理端全部接口都被拒绝且不泄露启用状态() {
@@ -133,6 +134,54 @@ public class RagEndpointTest {
                 "读者被拒绝的重建请求不得触碰 IndexService");
         Assert.assertFalse(hasAnyHistory(readerSession),
                 "被拒绝的请求不得改写历史：" + snapshot(readerSession));
+    }
+
+    /**
+     * <b>钉住 {@code checkAccess} 里两个判断的先后：登录态必须先于启用状态。</b>
+     *
+     * <p>"未登录"与"未启用"<b>同时</b>在场时，只有"先判登录态"的实现才会给出 {@code 403}；
+     * 顺序写反就会给 {@code 503}。这正是类注释里那条理由要防的信息泄露：未登录的调用方
+     * 从 {@code 503} 与 {@code 403} 的差别里就能推断出"本模块配了 API Key"，
+     * 而它本不该知道本模块的任何配置状态。
+     *
+     * <h3>为什么必须单独有这一条</h3>
+     * 上面那些"未登录一律 403"的用例用的都是<b>已启用</b>的配置（{@code adminController()} /
+     * {@code readerController()} → {@code enabledProperties()}），此时 {@code 503} 分支根本
+     * 不可达 —— <b>把两个 {@code if} 对调，那些用例照样全绿</b>。顺序是一条独立于"端别隔离"
+     * 的性质，需要两个条件同时取到才能被观测到，因此必须有它自己的用例。
+     *
+     * <p>采用一个不含任何 API Key 的配置（而不是把 {@code rag.enabled} 写成 false）：后者要改
+     * {@code rag.properties}，而这里读到的 {@code isEnabled()==false} 完全来自"Key 为空"这个
+     * 生产里最常见的未启用形态，无需改动任何配置文件。
+     *
+     * <p>夹具的 {@code RagAnswerService} / {@code IndexService} 传 {@code null}：让"闸门被绕开"
+     * 这种错误立刻以 {@code NullPointerException} 现形，而不是被某个恰好还能跑的依赖掩盖。
+     */
+    @Test
+    public void 未登录访问未启用的管理端返回403而非503() {
+        RagProperties disabled = disabledProperties();
+        Assert.assertFalse(disabled.isEnabled(), "前置条件：这份配置必须是未启用的");
+
+        AdminRagController controller = adminController(disabled, null, null);
+        assertRejected(controller.doAsk(null, "test"), "403");
+        assertRejected(controller.doReferences(null), "403");
+        assertRejected(controller.doRebuild(null), "403");
+        assertRejected(controller.doStatus(null), "403");
+    }
+
+    /**
+     * 读者端同上 —— 顺序性质写在基类的 {@code final} 方法里，因此两端必须是同一个结论。
+     * 只测一端的话，将来若把校验下移到子类，另一端会静默地失去这条保证。
+     */
+    @Test
+    public void 未登录访问未启用的读者端返回403而非503() {
+        RagProperties disabled = disabledProperties();
+        Assert.assertFalse(disabled.isEnabled(), "前置条件：这份配置必须是未启用的");
+
+        ReaderRagController controller = readerController(disabled, null, null);
+        assertRejected(controller.doAsk(null, "test"), "403");
+        assertRejected(controller.doReferences(null), "403");
+        assertRejected(controller.doStatus(null), "403");
     }
 
     /** 登录态通过后才是启用开关：未启用时给 503，而不是 403。 */

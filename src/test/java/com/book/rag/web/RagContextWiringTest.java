@@ -123,18 +123,19 @@ public class RagContextWiringTest {
     /**
      * RAG Controller <b>不</b>属于 {@code book-context.xml}。
      *
-     * <p>Step 1 的扫描刻意排除了 {@code com.book.rag.web}：它们由 {@code rest-servlet.xml}
-     * 扫描（{@code /api/*} 归 rest servlet）。若这里出现了 RAG 控制器，说明排除过滤器失效 ——
+     * <p>Step 1 的扫描刻意排除了 {@code com.book.rag.web}：它们由 {@code book-servlet.xml}
+     * 扫描（{@code /api/*} 实际由 {@code book} servlet 处理，见 {@link RagServletWiringTest}）。
+     * 若这里出现了 RAG 控制器，说明排除过滤器失效 ——
      * 后果是同一组 {@code @RequestMapping} 被注册进两个 {@code DispatcherServlet}，
      * 请求走哪个 servlet 取决于 URL 匹配，行为将变得难以解释。
      */
     @Test
-    public void RAG控制器不在根上下文中由restServlet扫描() {
+    public void RAG控制器不在根上下文中() {
         ClassPathXmlApplicationContext context = new ClassPathXmlApplicationContext("book-context.xml");
         try {
             String[] controllers = context.getBeanNamesForType(AdminRagController.class);
             Assert.assertEquals(controllers.length, 0,
-                    "RAG 控制器应由 rest-servlet.xml 扫描，不该出现在 book-context.xml 的上下文里；实际："
+                    "RAG 控制器应由 book-servlet.xml 扫描，不该出现在 book-context.xml 的上下文里；实际："
                             + java.util.Arrays.toString(controllers));
 
             String[] readerControllers = context.getBeanNamesForType(ReaderRagController.class);

@@ -38,9 +38,13 @@ import java.util.Map;
  * 评审时不必再去父类里翻"到底还继承了哪些端点"。刻意不加 {@code @RequestMapping}
  * 覆写：路径一旦在两个类里各写一份，就会出现"改了基类忘了子类"的分叉。
  *
- * <p>本类由 {@code rest-servlet.xml} 扫描（{@code /api/*} 归 {@code rest} servlet，
- * 见 {@code web.xml} 的前缀映射），因此<b>所有</b>方法都是 {@code @ResponseBody} 返回 JSON，
- * <b>绝不返回视图名</b> —— 那个 servlet 没有视图解析器，返回视图名会 500。
+ * <p>本类由 {@code book-servlet.xml} 扫描 —— {@code /api/*} 实际由 {@code book} servlet
+ * 处理（{@code web.xml} 给 {@code rest} 的 {@code "/api/"} 不以 {@code /*} 结尾，
+ * 按 Servlet 规范是对单个精确路径的映射，不是路径映射；详见
+ * {@code RagServletWiringTest} 的类注释）。因此<b>所有</b>方法都是 {@code @ResponseBody}
+ * 返回 JSON，<b>绝不返回视图名</b>：这个 servlet <b>有</b>
+ * {@code InternalResourceViewResolver}，漏写 {@code @ResponseBody} 不会报错，
+ * 而是静默渲染出一个 <b>200 的 JSP</b> —— 那比 500 难发现得多。
  * 页面跳转由前端 {@code window.location} 完成。
  */
 @Controller

@@ -53,7 +53,7 @@ import java.util.Map;
  * 前端 jQuery 只需处理 {@code success} 回调，不必为每个接口再写一遍 error 分支。
  *
  * <h3>本类不属于组件扫描</h3>
- * 抽象类且无 {@code @Component}，因此 {@code rest-servlet.xml} 对 {@code com.book.rag.web}
+ * 抽象类且无 {@code @Component}，因此 {@code book-servlet.xml} 对 {@code com.book.rag.web}
  * 的扫描只会注册两个具体控制器（它们各自带 {@code @Controller} + 类级 {@code @RequestMapping}）。
  *
  * <h3>异常一律就地消化（spec §9.1）</h3>

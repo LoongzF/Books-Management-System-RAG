@@ -38,7 +38,9 @@ import java.util.Map;
  * 会因两个实现并存而歧义）。该构建器在送 LLM 之前就把 {@code state} 从 payload 里剔除了，
  * 因此读者端的答案里不会出现馆藏状态 —— 过滤发生在构造阶段，不是事后抹掉。
  *
- * <p>所有方法均为 {@code @ResponseBody} 返回 JSON（{@code rest} servlet 无视图解析器）。
+ * <p>所有方法均为 {@code @ResponseBody} 返回 JSON。本类由 {@code book-servlet.xml} 扫描，
+ * 那个 servlet <b>有</b>视图解析器，因此漏写 {@code @ResponseBody} 不会是 500，
+ * 而会静默渲染一个 200 的 JSP —— 必须显式声明返回 JSON。
  */
 @Controller
 @RequestMapping("/api/rag/reader")

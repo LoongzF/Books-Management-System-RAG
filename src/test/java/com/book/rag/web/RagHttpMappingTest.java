@@ -34,8 +34,13 @@ import java.util.Map;
  *
  * <h3>本层拦得住什么</h3>
  * 少写 {@code method = POST}（读写接口都会接受 GET）、路径写错（Task 6 的 AJAX 404）、
- * 忘了 {@code @ResponseBody}（rest servlet 没有视图解析器，返回视图名直接 500）、
- * 或给读者端顺手复制了一个 {@code /rebuild}。
+ * 忘了 {@code @ResponseBody}、或给读者端顺手复制了一个 {@code /rebuild}。
+ *
+ * <p>其中"忘了 {@code @ResponseBody}"这条的失败形态是<b>静默</b>的：控制器由
+ * {@code book-servlet.xml} 扫描，那个 servlet <b>有</b> {@code InternalResourceViewResolver}，
+ * 于是返回视图名不会报错，而是渲染出一个 <b>200 的 JSP</b>（body 是一段 HTML，
+ * 前端 jQuery 的 {@code success} 回调照常触发，只是解析不出任何字段）。
+ * 断言注解是本仓库唯一能在编译期外拦住它的机械手段。
  */
 public class RagHttpMappingTest {
 
@@ -64,7 +69,12 @@ public class RagHttpMappingTest {
         assertMappings(ReaderRagController.class, expected);
     }
 
-    /** 每个端点都必须带 {@code @ResponseBody} —— rest servlet 没有视图解析器。 */
+    /**
+     * 每个端点都必须带 {@code @ResponseBody}。
+     *
+     * <p>漏了它的后果很隐蔽：{@code book-servlet.xml} 配了视图解析器，
+     * 请求会得到 <b>200 + 一段渲染出来的 JSP</b>，而不是 500。
+     */
     @Test
     public void 每个端点都标注ResponseBody返回JSON() {
         assertAllResponseBody(AdminRagController.class);
@@ -162,7 +172,8 @@ public class RagHttpMappingTest {
             }
             Assert.assertNotNull(method.getAnnotation(ResponseBody.class),
                     controller.getSimpleName() + "." + method.getName()
-                            + " 缺少 @ResponseBody —— rest servlet 没有视图解析器，返回视图名会 500");
+                            + " 缺少 @ResponseBody —— book-servlet.xml 有视图解析器，"
+                            + "返回视图名不会 500，而是静默渲染出一个 200 的 JSP");
         }
     }
 

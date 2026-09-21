@@ -5,6 +5,7 @@ import com.book.rag.model.Reference;
 import com.book.rag.model.RetrievedDoc;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
@@ -50,6 +51,18 @@ import java.util.List;
  * 简介等**公开字段的文本内容**原样透出 —— 文本里出现"在馆"字样是正当的（读者端详情页本就
  * 展示简介，见 spec §6.1）。隔离的判据自始至终是"payload 的 {@code state} 字段没进提示词"，
  * 不是"提示词里没有'在馆'二字"。测试断言必须按这个判据写，否则会把正确实现判成失败。
+ *
+ * <h3>{@code state} 的<b>实时值</b>（spec §4.3）</h3>
+ * payload 里的 {@code state} 是索引时快照，借还之后会滞后到下次重建。因此管理端渲染一条
+ * <b>图书</b>片段时，先经 {@link #currentState(RagDocument)} 实时取一次当期值，
+ * <b>实时值优先于快照</b>。这是与上面两道防线<b>正交</b>的第三件事：
+ * <ul>
+ *   <li>防线管的是"谁能看到 state"（读者端看不到）；</li>
+ *   <li>这里管的是"看到的值有多新"（管理端看到的是当期值）。</li>
+ * </ul>
+ * 钩子默认返回 {@code null}（= 未知，退回快照），因此只有 {@code AdminContextBuilder}
+ * 覆写它 —— 读者端不持有、也不接收 {@link BookStateProvider}，"读者端不会发起实时查询"
+ * 于是是一条可以断言的结构事实，而不是一句约定。
  *
  * <p>无状态、线程安全。
  */
@@ -106,6 +119,72 @@ abstract class AbstractContextBuilder implements ContextBuilder {
         return payload;
     }
 
+    /**
+     * 该文档的<b>实时</b>馆藏状态（spec §4.3）；{@code null} 表示未知、退回 payload 快照。
+     *
+     * <p>默认返回 {@code null} —— 即"本端不使用实时状态"。只有 {@link AdminContextBuilder}
+     * 覆写它去问 {@link BookStateProvider}。<b>调用点只有一处的理由</b>：
+     * 它是"实时值覆盖快照"的唯一入口，写在 {@link #applyCurrentState} 里，
+     * 这样读者端与"种子"形态（{@code AbstractContextBuilder} 本身）都不可能发起查询。
+     *
+     * <p>实现<b>不得抛异常</b>：取不到状态只是退回快照，不该让一次提问失败（spec §9.1）。
+     *
+     * @param doc 当前正在渲染的文档，不会为 {@code null}
+     */
+    protected Integer currentState(RagDocument doc) {
+        return null;
+    }
+
+    /**
+     * 本端是否会为这条文档发起实时状态查询。
+     *
+     * <p>判据是<b>文档类型</b>而非"有没有 bookId"：{@code DocumentBuilder} 恰好也给分类文档
+     * 写了 {@code classId}，将来同类文档若补上 {@code bookId} 只会让"要不要查"变得含糊；
+     * 而 {@code docType} 是文档在库中的分类依据（{@code JdbcVectorStore} 单列存储、可建索引），
+     * 用它做判据既准确又不需要额外字段。类型未知时<b>不查</b> —— 失败方向是"少查一次、退回快照"，
+     * 而不是对一份不是图书的 payload 乱查一通。
+     */
+    private static boolean isBookDocument(RagDocument doc) {
+        return DOC_TYPE_BOOK.equals(doc.getDocType());
+    }
+
+    /**
+     * 用实时值覆盖 payload 里的 {@code state} 快照；实时值为 {@code null} 时原样返回。
+     *
+     * <p>就地改写新解析出来的树，使下游的 {@link #renderFields} 完全不必知道"这个 state 从哪来"：
+     * 它拿到的仍是契约里那个整数，只是这个整数是当期的。
+     *
+     * <p><b>只在图书文档、只在确实取到值时才动树</b>：因此分类文档不会触发查询
+     * （见 {@link #isBookDocument}），而"快照是 {@code 1}、实时是 {@code 0}"这类
+     * 真正需要纠正的输入一定会被覆盖。
+     *
+     * <p>两条都会在测试里钉死的性质：
+     * <ul>
+     *   <li>实时值为 {@code null} ⇒ 快照字段<b>保持原状</b>（含 {@code state} 为 {@code null}
+     *       或非数值时"缺失即省略"的既有行为）；</li>
+     *   <li>{@link #currentState} 抛异常 ⇒ 在这里就地吞掉并记 warn，退回快照。
+     *       契约上它不该抛，但数据库那侧抛什么不受本模块控制，而这条路径在请求线程上跑 ——
+     *       它是最后一道兜底：任何异常到此为止，绝不扩散到调用方。</li>
+     * </ul>
+     */
+    private ObjectNode applyCurrentState(RagDocument doc, ObjectNode payload) {
+        if (!isBookDocument(doc)) {
+            return payload;
+        }
+        Integer live;
+        try {
+            live = currentState(doc);
+        } catch (Exception e) {
+            log.warn("读取 docId=" + doc.getDocId() + " 的实时馆藏状态失败，退回索引快照："
+                    + summary(e));
+            return payload;
+        }
+        if (live != null) {
+            payload.put(STATE_KEY, live.intValue());
+        }
+        return payload;
+    }
+
     @Override
     public final String buildContext(List<RetrievedDoc> docs) {
         if (docs == null || docs.isEmpty()) {
@@ -151,8 +230,12 @@ abstract class AbstractContextBuilder implements ContextBuilder {
                 .append(titleLabel(doc)).append(LABEL_SEPARATOR).append(oneLine(doc.getTitle()));
 
         JsonNode payload = parse(doc.getPayload());
-        if (payload != null && payload.isObject()) {
-            String fields = renderFields(visiblePayload(payload));
+        JsonNode visible = payload != null && payload.isObject() ? visiblePayload(payload) : null;
+        if (visible != null && visible.isObject()) {
+            // 顺序固定为"先覆盖实时值、再渲染"：渲染阶段看到的一律是当期值，
+            // 且覆盖发生在剔除之后 —— 读者端此时连 state 键都不在了，覆写只会把它加回来，
+            // 而读者端本就不覆写 currentState（恒为 null），因此不可能把 state 带回去。
+            String fields = renderFields(applyCurrentState(doc, (ObjectNode) visible));
             if (!fields.isEmpty()) {
                 line.append(LINE_SEPARATOR).append(fields);
             }
@@ -235,6 +318,15 @@ abstract class AbstractContextBuilder implements ContextBuilder {
             return EMPTY;
         }
         return raw.replaceAll("\\s+", " ").trim();
+    }
+
+    /** 单行摘要（异常 message 可能很长或含换行）。日志只记摘要，<b>绝不记 API Key</b>。 */
+    private static String summary(Throwable e) {
+        String message = e.getMessage();
+        if (message == null || message.trim().isEmpty()) {
+            message = e.getClass().getSimpleName();
+        }
+        return message.replaceAll("\\s+", " ").trim();
     }
 
     /** 一个字段的渲染规格。 */

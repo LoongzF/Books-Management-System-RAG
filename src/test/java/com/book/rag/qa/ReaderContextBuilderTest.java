@@ -11,6 +11,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -273,6 +275,124 @@ public class ReaderContextBuilderTest {
         Assert.assertTrue(context.contains("空 payload 的书"), "payload 为空时回退到标题，实际：" + context);
         Assert.assertFalse(context.contains("state"), "实际：" + context);
         Assert.assertFalse(context.contains("null"), "不得把 null 字面量写进上下文，实际：" + context);
+    }
+
+    // ---------------- 实时状态：读者端结构性不参与（spec §4.3） ----------------
+
+    /**
+     * <b>本任务最强的一条隔离断言。</b>
+     *
+     * <p>spec §4.3 要求管理端实时查 {@code book_info} 取当期 {@code state} —— 那读者端呢？
+     * 既然 {@code state} 对读者根本不可见，它就不该为这个字段查一次库。
+     * 这条性质<b>没法靠"断言读者输出里没有在馆"来证明</b>：输出里本来就不该有，
+     * 一个偷偷查了库、发现读者端用不上又把值丢掉的实现，输出与之逐字相同。
+     *
+     * <p>因此这里断言的是<b>类型层面做不到</b>：读者构建器的整条继承链上
+     * 既没有可存放 {@link BookStateProvider} 的字段，也没有能接收它的方法。
+     * 查询必须有一个 provider 实例才发得出去，而读者端连放它的地方都没有 ——
+     * 于是"读者端不会发起实时查询"从一句承诺变成一条编译期与运行期都成立的结构事实。
+     *
+     * <p>遍历<b>整条继承链</b>（含 {@link AbstractContextBuilder}）而不是只看
+     * {@code ReaderContextBuilder}：若将来有人图省事把 provider 挪进基类，读者端就会
+     * 连人带权一起继承过来，正是这条断言要拦住的回归。
+     */
+    @Test
+    public void 读者上下文构建器不持有也不接收实时状态读取口() {
+        for (Class<?> type : typeChain(ReaderContextBuilder.class)) {
+            for (Field field : type.getDeclaredFields()) {
+                Assert.assertFalse(BookStateProvider.class.isAssignableFrom(field.getType()),
+                        "读者端继承链上的 " + type.getSimpleName() + "." + field.getName()
+                                + " 是实时状态读取口，读者端结构上不得持有它");
+            }
+            for (Method method : type.getDeclaredMethods()) {
+                for (Class<?> parameter : method.getParameterTypes()) {
+                    Assert.assertFalse(BookStateProvider.class.isAssignableFrom(parameter),
+                            "读者端继承链上的 " + type.getSimpleName() + "." + method.getName()
+                                    + " 能接收实时状态读取口，读者端结构上不得接收它");
+                }
+            }
+        }
+
+        // 钩子本身是基类的默认实现（恒返回 null），读者端没有覆写它 —— 覆写与否是
+        // "读者端要不要查库"的唯一开关，这里把开关的位置也钉死。
+        boolean overridden = false;
+        for (Method method : ReaderContextBuilder.class.getDeclaredMethods()) {
+            if ("currentState".equals(method.getName())) {
+                overridden = true;
+            }
+        }
+        Assert.assertFalse(overridden, "读者端不得覆写 currentState —— 它是实时查询的唯一入口");
+
+        RetrievedDoc doc = retrieved(bookDoc("book:10000011", "大雪中的山庄", bookPayload(1, "普通简介。")));
+        Assert.assertNull(new ReaderContextBuilder().currentState(doc.getDoc()),
+                "未覆写的钩子必须返回 null（= 未知），调用方据此退回快照，不会去查任何库");
+    }
+
+    /**
+     * 上一条断言的<b>行为侧对照</b>：同一批文档、同一个"当期值"，
+     * 管理端会被实时值改写，读者端<b>逐字不变</b>，且读者端的执行不给
+     * provider 增加任何一次调用。
+     *
+     * <p>先跑管理端把计数抬起来，是为了让"读者端零贡献"这句话有参照 ——
+     * 若 provider 从来没被调用过，那个 0 说明不了任何事。
+     */
+    @Test
+    public void 读者上下文对实时状态读取口零调用零影响() {
+        List<RetrievedDoc> docs = Collections.singletonList(
+                retrieved(bookDoc("book:10000012", "造彩虹的人", bookPayload(1, "一本关于梦想的小说。"))));
+
+        ReaderContextBuilder reader = new ReaderContextBuilder();
+        String readerBefore = reader.buildContext(docs);
+
+        CountingBookStateProvider provider = new CountingBookStateProvider(0);
+        AdminContextBuilder admin = new AdminContextBuilder();
+        admin.setBookStateProvider(provider);
+        String adminContext = admin.buildContext(docs);
+
+        int callsAfterAdmin = provider.callCount();
+        String readerAfter = reader.buildContext(docs);
+
+        Assert.assertTrue(callsAfterAdmin > 0,
+                "管理端确实发起了实时查询，否则本用例的对照无意义");
+        Assert.assertTrue(adminContext.contains("已借出"),
+                "管理端应被实时值（当期 0 = 已借出）改写，实际：" + adminContext);
+        Assert.assertEquals(readerAfter, readerBefore,
+                "读者上下文必须与实时状态读取口完全无关，实际发生了变化");
+        Assert.assertEquals(provider.callCount(), callsAfterAdmin,
+                "读者路径不得增加任何一次实时查询");
+        Assert.assertFalse(readerAfter.contains("在馆"), "实际：" + readerAfter);
+        Assert.assertFalse(readerAfter.contains("已借出"), "实际：" + readerAfter);
+    }
+
+    /** 类自身到 {@code Object} 之间的全部类型（不含 {@code Object}）。 */
+    private static List<Class<?>> typeChain(Class<?> type) {
+        List<Class<?>> chain = new ArrayList<Class<?>>();
+        for (Class<?> current = type; current != null && current != Object.class;
+             current = current.getSuperclass()) {
+            chain.add(current);
+        }
+        return chain;
+    }
+
+    /** 每次调用计数、固定返回同一个"当期值"的替身；只为测量"谁发起了查询"。 */
+    private static final class CountingBookStateProvider implements BookStateProvider {
+
+        private final Integer liveState;
+        private final List<Long> calls = new ArrayList<Long>();
+
+        private CountingBookStateProvider(Integer liveState) {
+            this.liveState = liveState;
+        }
+
+        @Override
+        public Integer currentState(long bookId) {
+            calls.add(Long.valueOf(bookId));
+            return liveState;
+        }
+
+        private int callCount() {
+            return calls.size();
+        }
     }
 
     // ---------------- 公开字段保留 ----------------

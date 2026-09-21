@@ -17,6 +17,13 @@ import org.springframework.stereotype.Component;
  * 而 {@code replace("state", "")} 之类的手术会误伤简介正文里赫然写着的
  * "本书讨论 state 概念" —— 键与文本是两回事，只有前者才该删。
  *
+ * <h3>本类<b>不</b>发起实时状态查询（spec §4.3）</h3>
+ * 管理端会用 {@link BookStateProvider} 到 {@code book_info} 取当期状态，读者端则不会 ——
+ * 既然 {@code state} 对读者根本不可见，为它查一次库既是浪费也是越权。
+ * 这一点由结构保证：本类不持有 {@link BookStateProvider}，也不覆写
+ * {@link AbstractContextBuilder#currentState(RagDocument)}（基类默认返回 {@code null}），
+ * 因此"读者端不会查库"不是约定，而是一条可以断言的类型事实。
+ *
  * <p>无状态、线程安全；{@code @Component} 供 Task 5 按具体类型注入，测试里可直接 {@code new}。
  */
 @Component

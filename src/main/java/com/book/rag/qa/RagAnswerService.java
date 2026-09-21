@@ -68,6 +68,9 @@ public class RagAnswerService {
     /** 检索片段的引导语，与 spec §5.2 第 4 步的"检索片段"对应。 */
     private static final String CONTEXT_HEADER = "以下是检索到的相关片段，请据此回答：";
 
+    /** 日志里原因摘要的长度上限（与 {@code IndexService.MAX_ERROR_LENGTH} 同一取值）。 */
+    private static final int MAX_ERROR_LENGTH = 300;
+
     /**
      * 未显式传入 ContextBuilder 时的兜底视角。
      * 刻意取<b>读者端</b>：万一装配漏传，失败方向是"少给权限"而不是"多给权限"。
@@ -257,13 +260,23 @@ public class RagAnswerService {
         return new RagAnswer(message, new ArrayList<Reference>(), true);
     }
 
-    /** 单行、限长的原因摘要（异常 message 可能很长或含换行）。日志只记摘要，<b>绝不记 API Key</b>。 */
+    /**
+     * 单行、限长的原因摘要（异常 message 可能很长或含换行）。
+     * 日志只记摘要，<b>绝不记 API Key</b>。
+     *
+     * <p>折叠空白之外还必须截断：一条 SQL 异常会把整条多行语句与驱动前言带进 message，
+     * 只折叠空白照样能刷掉整屏日志。上限与 {@code IndexService} 取同一个值。
+     */
     private static String summary(Throwable e) {
         String message = e.getMessage();
         if (message == null || message.trim().isEmpty()) {
             message = e.getClass().getSimpleName();
         }
-        return message.replaceAll("\\s+", " ").trim();
+        String text = message.replaceAll("\\s+", " ").trim();
+        if (text.length() > MAX_ERROR_LENGTH) {
+            return text.substring(0, MAX_ERROR_LENGTH) + "...";
+        }
+        return text;
     }
 
     private static boolean isBlank(String text) {

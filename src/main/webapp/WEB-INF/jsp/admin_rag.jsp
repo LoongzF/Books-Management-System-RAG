@@ -166,7 +166,14 @@
         if (code === "403") {
             appendMessage("助手", msgOf(res, "请先登录"), false);
             renderReferences(null);
-            $("#askTip").text("登录状态已失效，请重新登录后再提问。");
+            // 只提示不跳转是个死胡同：用户照提示"重新登录"也没有入口（本页没有登录表单）。
+            // spec §7.2 要求把用户真的送到登录页去。留一小段延迟是为了让上面那句提示先
+            // 渲染出来 —— 立刻换页的话用户只看到登录页，不知道刚才发生了什么。
+            $("#askTip").text("登录状态已失效，正在前往登录页…");
+            window.setTimeout(function () {
+                // 与 index.jsp 同一种跳法；用 CTX 而非裸相对路径，与页面上其余 URL 的约定一致
+                window.location.href = CTX + "/login.html";
+            }, 800);
             return;
         }
         if (code === "503") {

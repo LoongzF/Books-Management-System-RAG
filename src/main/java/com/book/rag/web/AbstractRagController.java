@@ -97,6 +97,9 @@ public abstract class AbstractRagController {
     private static final String ROLE_USER = "user";
     private static final String ROLE_ASSISTANT = "assistant";
 
+    /** 日志里原因摘要的长度上限（与 {@code IndexService.MAX_ERROR_LENGTH} 同一取值）。 */
+    private static final int MAX_ERROR_LENGTH = 300;
+
     private RagProperties ragProperties;
     private RagAnswerService ragAnswerService;
     private IndexService indexService;
@@ -394,13 +397,23 @@ public abstract class AbstractRagController {
         return body;
     }
 
-    /** 单行、限长的原因摘要。日志只记摘要 —— <b>绝不记 API Key</b>。 */
+    /**
+     * 单行、限长的原因摘要。日志只记摘要 —— <b>绝不记 API Key</b>。
+     *
+     * <p>折叠空白之外还必须<b>截断</b>：一条 SQL 异常会把整条多行语句与驱动前言带进 message，
+     * 只折叠空白照样能刷掉整屏日志。上限与 {@code IndexService} 取同一个值 ——
+     * 那里的注释已经写明这是"文本会进日志/进 JSON 响应"的通用防线。
+     */
     private static String summary(Throwable e) {
         String message = e.getMessage();
         if (message == null || message.trim().isEmpty()) {
             message = e.getClass().getSimpleName();
         }
-        return message.replaceAll("\\s+", " ").trim();
+        String text = message.replaceAll("\\s+", " ").trim();
+        if (text.length() > MAX_ERROR_LENGTH) {
+            return text.substring(0, MAX_ERROR_LENGTH) + "...";
+        }
+        return text;
     }
 
     private static boolean isBlank(String text) {

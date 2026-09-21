@@ -33,6 +33,9 @@ public class JdbcBookStateProvider implements BookStateProvider {
     /** 主键点查，列名显式列出。 */
     private static final String SELECT_STATE_SQL = "SELECT state FROM book_info WHERE book_id = ?";
 
+    /** 日志里原因摘要的长度上限（与 {@code IndexService.MAX_ERROR_LENGTH} 同一取值）。 */
+    private static final int MAX_ERROR_LENGTH = 300;
+
     private JdbcTemplate jdbcTemplate;
 
     /**
@@ -83,12 +86,21 @@ public class JdbcBookStateProvider implements BookStateProvider {
         }
     }
 
-    /** 单行摘要（异常 message 可能很长或含换行）。 */
+    /**
+     * 单行、限长的摘要（异常 message 可能很长或含换行）。
+     *
+     * <p>折叠空白之外还必须截断：{@code DataAccessException} 的 message 会把整条多行 SQL
+     * 与驱动前言一并带上，只折叠空白照样能刷掉整屏日志。上限与 {@code IndexService} 同一取值。
+     */
     private static String summary(Throwable e) {
         String message = e.getMessage();
         if (message == null || message.trim().isEmpty()) {
             message = e.getClass().getSimpleName();
         }
-        return message.replaceAll("\\s+", " ").trim();
+        String text = message.replaceAll("\\s+", " ").trim();
+        if (text.length() > MAX_ERROR_LENGTH) {
+            return text.substring(0, MAX_ERROR_LENGTH) + "...";
+        }
+        return text;
     }
 }

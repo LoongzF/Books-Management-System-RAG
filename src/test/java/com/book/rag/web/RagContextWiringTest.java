@@ -2,6 +2,7 @@ package com.book.rag.web;
 
 import com.book.rag.config.RagProperties;
 import com.book.rag.index.IndexService;
+import com.book.rag.index.RagStartupIndexCheck;
 import com.book.rag.qa.AdminContextBuilder;
 import com.book.rag.qa.BookStateProvider;
 import com.book.rag.qa.ContextBuilder;
@@ -85,9 +86,14 @@ public class RagContextWiringTest {
             assertBeanPresent(context, "读者端上下文构建器", ReaderContextBuilder.class);
             assertBeanPresent(context, "实时馆藏状态读取口", BookStateProvider.class);
             assertBeanPresent(context, "向量存储", VectorStore.class);
+            // 启动时的索引检查（验收标准 10）。它<b>必须</b>落在这一份扫描里：漏扫的后果不是报错，
+            // 而是"重启后自动检查索引"这条标准静默失效 —— 这正是它被补上之前的状态。
+            // 触发行为本身由 RagStartupIndexCheckTest 断言，这里只回答"生产扫描有没有它"。
+            assertBeanPresent(context, "启动索引检查", RagStartupIndexCheck.class);
 
             log.info("RAG 装配核对通过：RagProperties / RagAnswerService / IndexService /"
-                    + " AdminContextBuilder / ReaderContextBuilder / BookStateProvider / VectorStore 均在场");
+                    + " AdminContextBuilder / ReaderContextBuilder / BookStateProvider / VectorStore /"
+                    + " RagStartupIndexCheck 均在场");
         } finally {
             context.close();
         }

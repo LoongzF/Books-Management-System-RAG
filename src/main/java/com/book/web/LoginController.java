@@ -44,6 +44,11 @@ public class LoginController {
 
     //负责处理loginCheck.html请求
     //请求参数会根据参数名称默认契约自动绑定到相应方法的入参中
+    //同一浏览器可以先后登两端，但**任何时候只认最后登的那一端**：两个分支都必须清掉对端的门票。
+    //否则会话里会同时存在 "admin" 与 "readercard"，而 RAG 的权限闸门
+    //（AbstractRagController#checkAccess）只检查"本端门票是否存在"—— 先登读者再登管理员，
+    //读者那一侧的门票仍在，读者就能拿到 /api/rag/admin/* 的馆藏状态（spec §6.3 要求物理上取不到）。
+    //失败分支刻意不清门票：一次登录失败不该把用户已有的会话踢下线。
     @RequestMapping(value = "/api/loginCheck", method = RequestMethod.POST)
     public @ResponseBody Object loginCheck(HttpServletRequest request){
         int id=Integer.parseInt(request.getParameter("id"));
@@ -59,11 +64,13 @@ public class LoginController {
                     admin.setAdminId(id);
                     admin.setPassword(passwd);
                     request.getSession().setAttribute("admin",admin);
+                    request.getSession().removeAttribute("readercard");
                     res.put("stateCode", "1");
                     res.put("msg","管理员登陆成功！");
                 }else {
                     ReaderCard readerCard = loginService.findReaderCardByUserId(id);
                     request.getSession().setAttribute("readercard", readerCard);
+                    request.getSession().removeAttribute("admin");
                     res.put("stateCode", "2");
                     res.put("msg","读者登陆成功！");
                 }

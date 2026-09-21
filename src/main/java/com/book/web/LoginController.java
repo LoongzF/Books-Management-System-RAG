@@ -82,6 +82,22 @@ public class LoginController {
         return new ModelAndView("reader_main");
     }
 
+    // RAG 问答页。每个页面在这里各占一条映射，与上面两个 *_main.html 同构。
+    // 不加这两条的话，请求会落到本类末尾的 "*" catch-all 上渲染出 404 页 —— JSP 文件存在也访问不到
+    // （实测：/admin_rag.html 返回 404 页 HTTP 200）。这两个页面只负责渲染，
+    // 权限闸门在 /api/rag/* 的接口层（AbstractRagController#checkAccess）。
+    @RequestMapping("/admin_rag.html")
+    public ModelAndView toAdminRag() {
+
+        return new ModelAndView("admin_rag");
+    }
+
+    @RequestMapping("/reader_rag.html")
+    public ModelAndView toReaderRag() {
+
+        return new ModelAndView("reader_rag");
+    }
+
 
 
     @RequestMapping("/admin_repasswd.html")

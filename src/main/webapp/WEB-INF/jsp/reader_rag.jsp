@@ -4,12 +4,9 @@
   引用跳 readerbookdetail.html，且**没有**重建按钮与知识库状态行（读者无此接口，
   /api/rag/reader/rebuild 返回 404）。
 
-  导航栏：Task 7 会把它抽取为 WEB-INF/jspf/navbar.jspf，因此这里内联的导航块是
-  reader_main.jsp 导航块的逐字副本，只在「密码修改」项之前插入了「智能问答」一项
-  并把它标为 active（Ruling L）。逐字到什么程度：连 reader_main.jsp 里 nav 起始标签上
-  那个重复的 style 属性也照抄了 —— 少一个属性会让 Task 7 的抽取变成"顺手改一下"，
-  而不是一次纯粹的搬运。唯一的例外是 active 的位置：原页面挂在「图书查询」上，
-  本页必须挂在「智能问答」上（同一个页面不可能高亮两个菜单项）。
+  导航栏：Task 7 已把导航抽取为 WEB-INF/jspf/navbar.jspf，本页静态包含它，
+  设 navSide="reader" 走读者端分支、activeMenu="rag" 让自己那一项高亮。
+  片段里「智能问答」紧挨在「密码修改」之前（Ruling L）。
 --%>
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>

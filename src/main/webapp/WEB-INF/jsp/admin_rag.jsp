@@ -2,9 +2,9 @@
   管理端智能问答页（spec §7.1）。
   左侧对话区 + 右侧引用区；底部为管理端独有的「重建知识库」按钮与知识库状态行。
 
-  导航栏：Task 7 会把它抽取为 WEB-INF/jspf/navbar.jspf，因此这里内联的导航块是
-  admin_main.jsp 导航块的逐字副本，只在「密码修改」项之前插入了「智能问答」一项
-  并把它标为 active（Ruling L）。
+  导航栏：Task 7 已把导航抽取为 WEB-INF/jspf/navbar.jspf，本页静态包含它，并用
+  activeMenu="rag" 让自己那一项高亮。片段里「智能问答」紧挨在「密码修改」之前
+  （Ruling L）。
 --%>
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>

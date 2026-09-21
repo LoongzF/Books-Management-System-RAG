@@ -1,0 +1,145 @@
+<%--
+  navbar.jspf —— 全站共享导航栏片段（Task 7 抽取，含「智能问答」入口）。
+
+  用法：调用页把原来的内联 <nav> 整块换成静态包含本文件。片段内部自带一个
+  两端开关，管理端页面什么都不用设；读者端页面先设 navSide=reader。
+
+  高亮：片段里每个条目写成
+      ${activeMenu == 'x' ? '<li class="active">' : '<li ...>'}
+  —— EL 三元表达式是「输出型」的，非当前页的分支会渲染成它原本的字面量，
+  因此缩进与换行与抽取前逐个字节一致。c:choose 做不到这点：它会把非当前页的
+  分支渲染成空行。
+
+  false 分支里的尖括号与空格**看起来不统一**（一半是 '<li >'、一个是 '<li>'），
+  这是有意为之：它逐字照抄该条目在**各自源文件**里抽取前的原文案
+  （例如“图书查询”在 reader_book_query / reader_book_detail / reader_info_edit /
+  reader_main 里是 <li >，在 reader_rag 里是 <li>）。统一它会给其中一部分页面
+  带来一个空格的渲染差异，与「除新增项外逐字节一致」的回归判据冲突。
+
+  为什么片段自己声明 taglib：静态包含是编译期文本并入，`c:` 前缀必须在**使用点
+  之前、且在同一个文件里**声明。实测：把声明放在片段里并不能让调用页用 `c:` 标签
+  （会 500 "prefix c ... has been previously used by an action"）；反过来，
+  片段与调用页重复声明同一前缀同一 URI 是合法的。全站 12 个管理端页面、2 个读者端
+  页面没有任何 taglib，因此本片段只用一次 <c:if> 作两端开关，其余（含全部高亮）
+  一律用 EL 三元表达式，把对调用页 taglib 的依赖压到最低。
+
+  navSide：只在读者端页面设 `navSide=reader`；缺省（未设）即管理端。
+  这样做是为了不让 12 个没有 taglib 的管理端页面新增声明。
+
+  activeMenu 取值与对应的既有高亮是**逐页照抄改动前的行为**，不是新约定的映射；
+  没设 activeMenu 的页面就是「该页导航无高亮」：
+      管理端  rag（仅 admin_rag.jsp 原本就有高亮）/ repasswd
+      读者端  querybook / info / lend / repasswd / rag
+  11 个管理端页面（admin_main / admin_books / admin_book_add / admin_book_detail /
+  admin_book_edit / admin_book_lend / admin_lend_list / admin_readers /
+  admin_reader_add / admin_reader_edit / admin_repasswd）在改动前就**没有任何**
+  class="active"，片段保持这一点，不给它们凭空加高亮。计划 Task 7 Step 3 曾列出一张
+  admin_main→main / allbooks→books / ... 的映射表，照那张表实现会给这 11 页新增高亮
+  = 行为回归，故不采用（详见 task-7-report.md）。
+
+  读者端 <nav> 开标签做了一次归一化：原文件里有三种写法（reader_main.jsp 与
+  reader_rag.jsp 重复了 style 属性，reader_repasswd.jsp 多一个空格），统一为
+  reader_book_query.jsp 等 5 页所用的那一种。
+
+  为什么本文件要显式写 pageEncoding="UTF-8"：静态包含的每个文件**各自**判定编码。
+  本文件没有 page 指令时，Jasper 按 JSP 默认的 ISO-8859-1 读它，片段里的中文会
+  被二次编码（“图书管理” → “å›¾ä¹¦ç®¡ç†”），而调用页其余部分正常 —— 实测确认过。
+  加上这一行后导航中文与其余部分一致。pageEncoding 只作用于本文件。
+
+  文件末尾没有换行，且注释结束标记与 <nav 之间也没有换行 —— 这两处多余的换行被
+  静态包含后都会落进页面，凭空多出空行，破坏「渲染结果与抽取前逐字节一致」的判据。
+--%><%@ page pageEncoding="UTF-8" %><%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %><c:if test="${navSide == 'reader'}"><nav class="navbar navbar-default" role="navigation" style="background-color:#fff">
+    <div class="container-fluid">
+        <div class="navbar-header" style="margin-left: 8%;margin-right: 1%">
+            <a class="navbar-brand " href="reader_main.html"><p class="text-primary">我的图书馆</p></a>
+        </div>
+        <div class="collapse navbar-collapse" id="example-navbar-collapse">
+            <ul class="nav navbar-nav navbar-left">
+                ${activeMenu == 'querybook' ? '<li class="active">' : '<li >'}
+                    <a href="reader_querybook.html" >
+                        图书查询
+                    </a>
+                </li>
+                ${activeMenu == 'info' ? '<li class="active">' : '<li>'}
+                    <a href="reader_info.html" >
+                        个人信息
+                    </a>
+                </li>
+                ${activeMenu == 'lend' ? '<li class="active">' : '<li >'}
+                    <a href="mylend.html" >
+                        我的借还
+                    </a>
+                </li>
+                ${activeMenu == 'rag' ? '<li class="active">' : '<li >'}
+                    <a href="reader_rag.html" >
+                        智能问答
+                    </a>
+                </li>
+                ${activeMenu == 'repasswd' ? '<li class="active">' : '<li >'}
+                    <a href="reader_repasswd.html" >
+                        密码修改
+                    </a>
+                </li>
+            </ul>
+            <ul class="nav navbar-nav navbar-right">
+                <li><a href="reader_info.html"><span class="glyphicon glyphicon-user"></span>&nbsp;${readercard.name}，已登录</a></li>
+                <li><a href="login.html"><span class="glyphicon glyphicon-log-in"></span>&nbsp;退出</a></li>
+            </ul>
+        </div>
+    </div>
+</nav></c:if><c:if test="${navSide != 'reader'}"><nav  style="position:fixed;z-index: 999;width: 100%;background-color: #fff" class="navbar navbar-default" role="navigation" >
+    <div class="container-fluid">
+        <div class="navbar-header" style="margin-left: 8%;margin-right: 1%">
+            <a class="navbar-brand" href="admin_main.html">图书管理系统</a>
+        </div>
+        <div class="collapse navbar-collapse" >
+            <ul class="nav navbar-nav navbar-left">
+                <li class="dropdown">
+                    <a href="#" class="dropdown-toggle" data-toggle="dropdown">
+                        图书管理
+                        <b class="caret"></b>
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a href="allbooks.html">全部图书</a></li>
+                        <li class="divider"></li>
+                        <li><a href="book_add.html">增加图书</a></li>
+                    </ul>
+                </li>
+                <li class="dropdown">
+                    <a href="#" class="dropdown-toggle" data-toggle="dropdown">
+                        读者管理
+                        <b class="caret"></b>
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a href="allreaders.html">全部读者</a></li>
+                        <li class="divider"></li>
+                        <li><a href="reader_add.html">增加读者</a></li>
+                    </ul>
+                </li>
+                <li class="dropdown">
+                    <a href="#" class="dropdown-toggle" data-toggle="dropdown">
+                        借还管理
+                        <b class="caret"></b>
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a href="lendlist.html">借还日志</a></li>
+                    </ul>
+                </li>
+                ${activeMenu == 'rag' ? '<li class="active">' : '<li >'}
+                    <a href="admin_rag.html" >
+                        智能问答
+                    </a>
+                </li>
+                ${activeMenu == 'repasswd' ? '<li class="active">' : '<li >'}
+                    <a href="admin_repasswd.html" >
+                        密码修改
+                    </a>
+                </li>
+            </ul>
+            <ul class="nav navbar-nav navbar-right">
+                <li><a href="login.html"><span class="glyphicon glyphicon-user"></span>&nbsp;${admin.adminId}，已登录</a></li>
+                <li><a href="logout.html"><span class="glyphicon glyphicon-log-in"></span>&nbsp;退出</a></li>
+            </ul>
+        </div>
+    </div>
+</nav></c:if>

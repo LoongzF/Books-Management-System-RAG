@@ -214,6 +214,39 @@ public class AdminContextBuilderTest {
     }
 
     /**
+     * 装配缺失是<b>整条链</b>都要能走通的退化，不只是一条片段：一批结果里既有图书
+     * （各有自己的快照）、又有分类文档，未装配读取口时全部按快照渲染，引用照常映射。
+     *
+     * <p>与 {@link #未装配实时状态读取口时管理端不抛异常并退回索引快照} 的分工：那条钉的是
+     * "单条图书不 NPE"，这条钉的是"end to end 仍然是一次可用的回答"—— 任何一条片段出问题，
+     * 或引用列表掉链子，都会在这里变红。
+     */
+    @Test
+    public void 未装配实时状态读取口时整批片段仍按快照端到端渲染() {
+        AdminContextBuilder builder = new AdminContextBuilder();
+
+        ObjectNode classPayload = MAPPER.createObjectNode();
+        classPayload.put("classId", 9);
+        classPayload.put("className", "文学");
+
+        List<RetrievedDoc> hits = Arrays.asList(
+                retrieved(bookDoc("book:10000001", "第一本", bookPayload(10000001L, 1, "甲。"))),
+                retrieved(bookDoc("book:10000002", "第二本", bookPayload(10000002L, 0, "乙。"))),
+                retrieved(classDoc("class:9", "文学", classPayload.toString())));
+
+        String context = builder.buildContext(hits);
+
+        Assert.assertTrue(context.contains("馆藏状态：在馆"), "第一条按快照渲染，实际：" + context);
+        Assert.assertTrue(context.contains("馆藏状态：已借出"), "第二条按快照渲染，实际：" + context);
+        Assert.assertTrue(context.contains("文学"), "分类文档照常渲染，实际：" + context);
+        Assert.assertTrue(context.contains("[3]"), "三条片段都应带序号，实际：" + context);
+
+        List<Reference> refs = builder.buildReferences(hits);
+        Assert.assertEquals(refs.size(), 3, "未装配读取口不影响引用映射");
+        Assert.assertEquals(refs.get(1).getSourceId(), 10000002L);
+    }
+
+    /**
      * 实时查询抛异常必须在构建器内就地吞掉（spec §9.1：RAG 故障不得影响主系统）。
      * 这次查询跑在请求线程上，数据库抖动绝不能把一次提问打成 500。
      */

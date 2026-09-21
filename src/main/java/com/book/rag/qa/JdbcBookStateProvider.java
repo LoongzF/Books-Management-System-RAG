@@ -35,10 +35,23 @@ public class JdbcBookStateProvider implements BookStateProvider {
 
     private JdbcTemplate jdbcTemplate;
 
-    /** Spring 注入；测试里也可直接 {@code new} 后手动设置（与 {@code JdbcVectorStore} 同构）。 */
-    @Autowired
+    /**
+     * Spring 注入；测试里也可直接 {@code new} 后手动设置（与 {@code JdbcVectorStore} 同构）。
+     *
+     * <p><b>{@code required = false}</b>：本类是 RAG 的一个可选增强，装配缺失时应当是
+     * "实时状态取不到、退回索引快照"，而不是把应用拖垮在启动阶段。默认的
+     * {@code required = true} 会让 {@code JdbcTemplate} 缺失时抛
+     * {@code NoSuchBeanDefinitionException}，{@link #currentState(long)} 里那条
+     * {@code null} 兜底分支就永远走不到（spec §9.1：RAG 故障不得影响主系统）。
+     *
+     * <p>与 {@code IndexService.setDocumentBuilder} 同一写法；装配缺失的行为由
+     * {@code RagFailSoftWiringTest} 用真实上下文锁定。
+     */
+    @Autowired(required = false)
     public void setJdbcTemplate(JdbcTemplate jdbcTemplate) {
-        this.jdbcTemplate = jdbcTemplate;
+        if (jdbcTemplate != null) {
+            this.jdbcTemplate = jdbcTemplate;
+        }
     }
 
     /**
@@ -52,7 +65,8 @@ public class JdbcBookStateProvider implements BookStateProvider {
     @Override
     public Integer currentState(long bookId) {
         if (jdbcTemplate == null) {
-            // 未装配（例如手工 new 出来的实例）：按"未知"处理，由调用方退回快照
+            // 未装配（手工 new，或 Spring 装配时该 bean 缺失 —— setter 标了 required = false）：
+            // 按"未知"处理，由调用方退回快照，绝不抛异常
             return null;
         }
         try {

@@ -25,6 +25,10 @@ import org.springframework.stereotype.Component;
  * 用 setter 注入而非构造器注入，于是：单元测试可以 {@code new} 出一个不接数据库的构建器；
  * 万一装配缺失（{@code null}），本类退回快照、行为与本改造前逐字一致，<b>绝不 NPE</b>。
  *
+ * <p>"装配缺失"这条路径要真的可达，setter 必须标 {@code @Autowired(required = false)}
+ * —— 否则缺失时抛在上下文启动阶段，兜底分支是死代码。见
+ * {@link #setBookStateProvider(BookStateProvider)}。
+ *
  * <p>无状态、线程安全；{@code @Component} 供 Task 5 按具体类型注入，测试里可直接 {@code new}。
  */
 @Component
@@ -36,10 +40,25 @@ public class AdminContextBuilder extends AbstractContextBuilder {
      */
     private BookStateProvider bookStateProvider;
 
-    /** Spring 注入（与 {@code BookDao} / {@code BookService} 同构）；测试里也可手动设置。 */
-    @Autowired
+    /**
+     * Spring 注入；测试里也可手动设置。
+     *
+     * <p><b>{@code required = false} 不是可选的风格问题，而是本类"可选依赖"契约的组成部分。</b>
+     * {@code @Autowired} 的默认值是 {@code required = true}，那样写的话装配缺失会抛
+     * {@code NoSuchBeanDefinitionException} —— 而且抛在<b>上下文启动</b>时，不是调用时：
+     * 上面承诺的 {@code null} 兜底分支永远走不到，一个可选 RAG 增强的漏配会把整个应用
+     * 拖垮在启动阶段（spec §9.1：RAG 故障不得影响主系统）。用 {@code required = false}
+     * 把"缺失"降级成一个普通字段值，兜底分支才真正可达。
+     *
+     * <p>与 {@code IndexService.setDocumentBuilder} 同一写法：全模块的可选协作者
+     * 在 Spring 表面上保持一致的 fail-soft 形态。装配缺失的行为由
+     * {@code RagFailSoftWiringTest} 用真实上下文锁定。
+     */
+    @Autowired(required = false)
     public void setBookStateProvider(BookStateProvider bookStateProvider) {
-        this.bookStateProvider = bookStateProvider;
+        if (bookStateProvider != null) {
+            this.bookStateProvider = bookStateProvider;
+        }
     }
 
     @Override

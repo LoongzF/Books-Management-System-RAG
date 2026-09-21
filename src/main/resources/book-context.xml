@@ -11,6 +11,14 @@
         <context:component-scan base-package="com.book.dao"/>
     <context:component-scan base-package="com.book.service"/>
 
+    <!-- RAG 模块：Service 层组件。排除 web 包 —— Controller 由 DispatcherServlet 扫描，
+         实际落在 book-servlet.xml（该文件里记有"为什么 /api/ 不是路径映射"的实测依据）。
+         注意：RAG 有若干 @Autowired(required = false) 的可选依赖，漏扫不会报错、
+         只会静默失效，因此这条扫描由 RagContextWiringTest 用真实 XML 上下文锁定。 -->
+    <context:component-scan base-package="com.book.rag">
+        <context:exclude-filter type="regex" expression="com\.book\.rag\.web\..*"/>
+    </context:component-scan>
+
     <!--  定义一个使用DBCP实现的数据源 -->
     <bean id="dataSource" class="org.apache.commons.dbcp.BasicDataSource"
           destroy-method="close"

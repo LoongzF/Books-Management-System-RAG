@@ -18,6 +18,17 @@
         <context:exclude-filter type="regex" expression="com\.book\.web\.WebConfig"/>
     </context:component-scan>
 
+    <!-- RAG 的双端 Controller。
+         为什么在这里而不是 rest-servlet.xml：web.xml 给 rest 的 url-pattern 是 "/api/"，
+         它不以 "/*" 结尾，按 Servlet 规范（"以 '/*' 结尾的才是路径映射"）不是路径映射，
+         Tomcat 只把它当成对 "/api/" 这一个精确路径的映射。于是 /api/xxx 全部落到本 servlet
+         （"/" 默认映射）上。实测证据：/api/rag/* 只注册在 rest 上下文里，请求一律 404；
+         同一个 rest 上下文里的 /api/loginCheck 之所以返回 200，是因为 book 上下文也注册了它。
+         把 RAG 控制器放这里，接口才真正可达。
+         本 servlet 有视图解析器，但 RAG 的每个方法仍然是 @ResponseBody 返回 JSON、
+         绝不返回视图名 —— 那是接口契约，不依赖"谁恰好没有视图解析器"。 -->
+    <context:component-scan base-package="com.book.rag.web"/>
+
     <!-- 启用注解驱动的 MVC。注意：不能省略此行——DispatcherServlet 只要检测到容器中存在任意
          HandlerMapping bean（下面的 mvc:resources 就会注册一个），就不再注册默认的
          DefaultAnnotationHandlerMapping，导致所有 @Controller 失配。 -->

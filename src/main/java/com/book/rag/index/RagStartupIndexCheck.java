@@ -77,6 +77,11 @@ public class RagStartupIndexCheck implements InitializingBean {
             log.info("RAG 未启用（rag.enabled=false 或未配置 API Key），启动时不检查索引");
             return;
         }
+        if (!isStartupCheckEnabled()) {
+            log.info("rag.startup.check.enabled=false，启动时不检查索引"
+                    + "（管理端「重建知识库」不受影响）");
+            return;
+        }
 
         Thread worker = new Thread(new Runnable() {
             @Override
@@ -115,6 +120,19 @@ public class RagStartupIndexCheck implements InitializingBean {
     /** 未启用时连线程都不起 —— 见类注释第 3 条约束。 */
     private boolean isEnabled() {
         return ragProperties != null && ragProperties.isEnabled();
+    }
+
+    /**
+     * {@code rag.startup.check.enabled}（缺省 true）。只关掉"启动时这一趟自动检查"，
+     * 管理端「重建知识库」按钮走的是另一条路径，不受影响。
+     *
+     * <p>存在的理由是测试套件：测试上下文同样加载 {@code book-context.xml}，
+     * 于是每个加载它的测试类都会启动一次真实索引检查。Key 配在 {@code rag.properties} 时
+     * 那会真的调大模型并写库，而异步 + 吞异常让它既不失败也无提示。
+     * 见 {@code src/test/resources/rag.properties}。
+     */
+    private boolean isStartupCheckEnabled() {
+        return ragProperties == null || ragProperties.isStartupCheckEnabled();
     }
 
     /** 单行、限长的原因摘要（与 {@link IndexService} 同一取值）。<b>绝不记 API Key</b>。 */

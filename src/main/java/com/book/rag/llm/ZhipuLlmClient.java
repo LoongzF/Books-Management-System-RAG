@@ -14,9 +14,12 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.http.converter.StringHttpMessageConverter;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestTemplate;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -43,14 +46,35 @@ public class ZhipuLlmClient implements LlmClient {
     @Autowired
     public ZhipuLlmClient(RagProperties properties) {
         this.properties = properties;
-        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(properties.getChatTimeoutMs());
-        factory.setReadTimeout(properties.getChatTimeoutMs());
-        this.restTemplate = new RestTemplate(factory);
+        this.restTemplate = createRestTemplate(properties.getChatTimeoutMs());
         log.info("智谱客户端已初始化，apiBase=" + properties.getApiBase()
                 + "，apiKey=" + properties.maskedApiKey()
                 + "，chatModel=" + properties.getChatModel()
                 + "，embeddingModel=" + properties.getEmbeddingModel());
+    }
+
+    /**
+     * 构造带 UTF-8 请求体编码的 {@link RestTemplate}。包级可见，便于测试直接验证编码。
+     *
+     * <p><b>为什么必须显式加 UTF-8 转换器</b>：Spring 的 {@link StringHttpMessageConverter}
+     * 默认字符集是 <b>ISO-8859-1</b>，而本项目所有请求体都是中文（图书简介、分类名、
+     * 用户提问）。用默认值发送时，中文会被编成一串 {@code '?'}，而 U+00B7「·」
+     * （见于「尤瓦尔·赫拉利」这类作者名）会被编成裸字节 {@code 0xB7} —— 后者不是合法的
+     * UTF-8 起始字节，智谱按 UTF-8 解析请求体时直接返回
+     * {@code 400 Invalid UTF-8 start byte 0xb7}，整个索引重建失败。
+     *
+     * <p>更阴险的是：不含「·」的文本<b>不会报错</b>，智谱照收并返回 1024 维向量 ——
+     * 但那是「????????」的向量。语义已损坏却一路绿灯，比 400 危险得多。
+     */
+    static RestTemplate createRestTemplate(int timeoutMs) {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(timeoutMs);
+        factory.setReadTimeout(timeoutMs);
+        RestTemplate restTemplate = new RestTemplate(factory);
+        // 插到首位：默认的 ISO-8859-1 转换器仍在列表里，必须让这个优先命中
+        restTemplate.getMessageConverters()
+                .add(0, new StringHttpMessageConverter(StandardCharsets.UTF_8));
+        return restTemplate;
     }
 
     // ---------------- embed ----------------
@@ -225,7 +249,15 @@ public class ZhipuLlmClient implements LlmClient {
         headers.set("Authorization", buildAuthorization());
 
         HttpEntity<String> request = new HttpEntity<String>(body.toString(), headers);
-        ResponseEntity<String> response = restTemplate.exchange(url, HttpMethod.POST, request, String.class);
+        ResponseEntity<String> response;
+        try {
+            response = restTemplate.exchange(url, HttpMethod.POST, request, String.class);
+        } catch (HttpStatusCodeException e) {
+            // 智谱的 4xx/5xx 正文里带具体原因（哪个字段不合法），丢掉它就只剩一句无用的
+            // "400 Bad Request"。这里把它带出来，否则线上排障无从下手。
+            throw new IllegalStateException("智谱接口返回 " + e.getStatusCode().value()
+                    + "，响应体：" + abbreviateText(e.getResponseBodyAsString()), e);
+        }
 
         try {
             return objectMapper.readTree(response.getBody());
@@ -240,7 +272,13 @@ public class ZhipuLlmClient implements LlmClient {
     }
 
     private static String abbreviate(JsonNode node) {
-        String text = node == null ? "null" : node.toString();
+        return abbreviateText(node == null ? "null" : node.toString());
+    }
+
+    private static String abbreviateText(String text) {
+        if (text == null) {
+            return "null";
+        }
         return text.length() <= 500 ? text : text.substring(0, 500) + "...";
     }
 }

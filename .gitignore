@@ -1,3 +1,10 @@
 .idea
 target
-rag.properties
+
+# 本机真实配置（含 API Key），绝不入库。
+# 必须锚定到 src/main/resources/：否则这条无路径的模式会连
+# src/test/resources/rag.properties 一起忽略，而那一份是**测试套件的安全前提**
+# （它关掉启动索引检查，防止配了 Key 的人跑 mvn test 时静默计费并写脏 rag_document 表）。
+# 它不含任何密钥，必须入库 —— 否则新克隆的仓库失去这层保护，
+# 且 RagPropertiesTest.测试classpath下启动索引检查默认关闭 会在干净检出上失败。
+/src/main/resources/rag.properties

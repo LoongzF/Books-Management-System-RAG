@@ -1,4 +1,10 @@
 # RAG 模块配置模板。
+#
+# ⚠️ 本项目仅供学习与参考（learning / reference only）。
+#    底层图书管理系统来自开源项目 withstars/Books-Management-System，
+#    RAG 智能问答模块是在其上做的二次开发（feature/rag 分支）。
+#    不用于任何商业用途；如原项目作者有异议，请联系删除。
+#
 # 复制为 rag.properties 后按需修改；rag.properties 已被 .gitignore 忽略，不会提交。
 #
 # API Key 请勿写入本文件，改用环境变量 ZHIPU_API_KEY（优先级高于此处配置）：
@@ -10,6 +16,13 @@ rag.api.base=https://open.bigmodel.cn/api/paas/v4
 rag.embedding.model=embedding-3
 rag.embedding.dim=1024
 rag.chat.model=glm-4-flash
-rag.chat.timeout.ms=8000
+# 连接与读取共用此超时。生成式接口固有延迟较大：实测 glm-4-flash 连续提问下稳定在
+# 8.5–12.1 秒，取值过小会在正常提问上间歇性触发 Read timed out，
+# 表现为「生成失败，以下是检索到的相关结果」。30 秒在实测最坏值之上留约 2.5 倍余量。
+rag.chat.timeout.ms=30000
 rag.retrieval.topk=4
 rag.chat.history.max=10
+# 启动时异步检查一次索引（不阻塞启动；spec §5.1 / 验收标准 10）。
+# 只关掉「启动时这一趟自动检查」，管理端「重建知识库」按钮不受影响。
+# 测试套件在 src/test/resources/rag.properties 里把它置为 false（见该文件说明）。
+rag.startup.check.enabled=true

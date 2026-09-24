@@ -23,15 +23,22 @@ import java.util.concurrent.atomic.AtomicReference;
  * {@code refresh()}，索引检查会不会被触发、在哪个线程上被触发、失败会不会把启动带崩。
  * 手工 {@code new} 出来再调 {@code afterPropertiesSet()} 同样测不出后面两点。
  *
- * <h3>三个用例分别锁住什么</h3>
+ * <h3>四个用例分别锁住什么</h3>
  * <ol>
  *   <li><b>会被触发</b>，且在<b>命名过的守护线程</b>上 —— 守护属性是硬要求：
  *       非守护线程会让 JVM／容器的关闭流程挂住；</li>
  *   <li><b>检查里抛出的异常不会传播到启动</b> —— 这条同时是"异步"的机械判据：
  *       一旦有人把检查改回同步调用，异常就会从 {@code refresh()} 里冒出来；
  *       失败方向安全（RAG 故障不得影响主系统，spec §9.1）；</li>
- *   <li><b>未启用时不派活</b> —— 没配 Key 时连线程都不该起。</li>
+ *   <li><b>未启用时不派活</b> —— 没配 Key 时连线程都不该起；</li>
+ *   <li><b>{@code rag.startup.check.enabled=false} 时也不派活</b>，即使 Key 有效 ——
+ *       这是"测试套件不会误调真实 API 并写库"这一安全前提的机械保证。</li>
  * </ol>
+ *
+ * <h3>为什么"启用"用例要显式打开开关</h3>
+ * {@code src/test/resources/rag.properties} 默认把启动检查关掉（保护测试套件）。
+ * 因此夹具 {@code enabledProperties()} 必须显式调 {@code setStartupCheckEnabled(true)}，
+ * 否则前两条用例会以"没触发"为由失败，而读者会误判成生产代码坏了。
  *
  * <h3>为什么用 {@code registerSingleton} 而不是注册类</h3>
  * 两个协作者都是<b>手工构造的实例</b>：{@link IndexService} 的替身需要一个只在本次用例里
@@ -174,6 +181,48 @@ public class RagStartupIndexCheckTest {
         }
     }
 
+    /**
+     * {@code rag.startup.check.enabled=false} 时<b>不派活</b>，但 RAG 本身仍是"已启用"。
+     *
+     * <p>这条钉的是测试套件的安全前提：测试上下文同样加载 {@code book-context.xml}，
+     * 若开关无效，那么任何把真实 Key 配在 {@code rag.properties} 的开发者，
+     * 跑一次 {@code mvn test} 就会静默产生真实 API 计费并写脏 {@code rag_document} 表。
+     *
+     * <p>与 {@link #未启用时不启动线程也不触发索引检查()} 的区别是<b>前提不同</b>：
+     * 那条是"没配 Key"，这条是"配了 Key，但主动关掉启动检查"。两条都要求不起线程，
+     * 但只有这一条能证明"开关本身有效"，而不是"恰好因为没 Key 所以没跑"。
+     */
+    @Test
+    public void 关闭启动检查时不启动线程即使已配置APIKey() {
+        CountDownLatch fired = new CountDownLatch(1);
+        AtomicInteger calls = new AtomicInteger();
+        AtomicReference<String> threadName = new AtomicReference<String>();
+        AtomicBoolean daemon = new AtomicBoolean();
+
+        RagProperties properties = disabledStartupCheckProperties();
+        Assert.assertTrue(properties.isEnabled(),
+                "夹具前提：本用例要求 RAG 仍是「已启用」—— 否则它退化成与「未启用」用例同义");
+        Assert.assertFalse(properties.isStartupCheckEnabled(),
+                "夹具前提：开关必须读到 false");
+
+        AnnotationConfigApplicationContext context = null;
+        try {
+            context = contextWith(properties,
+                    new RecordingIndexService(fired, calls, threadName, daemon, null));
+
+            Assert.assertFalse(fired.await(QUIET_WINDOW_MS, TimeUnit.MILLISECONDS),
+                    "开关关闭时不该起线程，否则测试套件会真实调用大模型并写库");
+            Assert.assertEquals(calls.get(), 0, "开关关闭时 rebuildIfNeeded 不该被调用");
+            Assert.assertNull(threadName.get(), "开关关闭时连线程都不该存在");
+            Assert.assertTrue(context.isActive(), "关闭启动检查不该影响容器自身的可用性");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            Assert.fail("等待启动检查被中断", e);
+        } finally {
+            closeQuietly(context);
+        }
+    }
+
     // ==================== 夹具 ====================
 
     /**
@@ -194,6 +243,21 @@ public class RagStartupIndexCheckTest {
     private static RagProperties enabledProperties() {
         RagProperties properties = new RagProperties();
         properties.setApiKeyFromEnv("startup-check-test-key");
+        // 必须显式打开：src/test/resources/rag.properties 默认把启动检查关掉（保护测试套件
+        // 不误调真实 API 并写库）。若不在这里打开，"会被触发"那两条用例会变成永假的空断言 ——
+        // 它们会以"没触发"为由失败，但读者会误以为是生产代码坏了。
+        properties.setStartupCheckEnabled(true);
+        return properties;
+    }
+
+    /**
+     * 关掉开关的配置：Key 仍然有效（{@code rag.enabled} 为真），只关"启动时这一趟检查"。
+     * 这正是测试套件整体的形态，用来证明该开关确实生效、且不会把 RAG 判定成"未启用"。
+     */
+    private static RagProperties disabledStartupCheckProperties() {
+        RagProperties properties = new RagProperties();
+        properties.setApiKeyFromEnv("startup-check-test-key");
+        properties.setStartupCheckEnabled(false);
         return properties;
     }
 

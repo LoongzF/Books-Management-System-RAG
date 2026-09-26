@@ -21,6 +21,7 @@ public class ReaderCardDao {
     private final static String RE_PASSWORD_SQL="UPDATE reader_card set passwd = ? where reader_id = ? ";
     private final static String ADD_READERCARD_SQL="INSERT INTO reader_card (reader_id,name) values ( ? , ?)";
     private final static String UPDATE_READER_NAME_SQL="UPDATE reader_card set name = ? where reader_id = ?";
+    private final static String DELETE_READER_CARD_SQL="DELETE FROM reader_card WHERE reader_id = ?";
 
 
     @Autowired
@@ -61,5 +62,16 @@ public class ReaderCardDao {
 
     public int updateName(int readerId,String name){
         return jdbcTemplate.update(UPDATE_READER_NAME_SQL,new Object[]{name,readerId,});
+    }
+
+    /**
+     * 删除读者卡（登录凭据）。
+     *
+     * <p>存在的理由：删除读者时若只删 {@code reader_info} 而留下 {@code reader_card}，
+     * 会得到一个"个人信息已删除、账号密码仍有效"的幽灵账号 —— 它照样能通过登录校验，
+     * 登录后进入个人信息页又取不到数据。两个表必须一起删。
+     */
+    public int deleteReaderCard(int readerId){
+        return jdbcTemplate.update(DELETE_READER_CARD_SQL,new Object[]{readerId});
     }
 }

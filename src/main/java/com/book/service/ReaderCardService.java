@@ -23,4 +23,12 @@ public class ReaderCardService {
         return readerCardDao.updateName(readerId,name)>0;
     }
 
+    /**
+     * 删除读者卡。与 {@code ReaderInfoService.deleteReaderInfo} 配对使用：
+     * 删读者必须两张表一起删，否则会留下"账号还能登录、个人信息已没了"的幽灵账号。
+     */
+    public boolean deleteReaderCard(int readerId){
+        return readerCardDao.deleteReaderCard(readerId)>0;
+    }
+
 }

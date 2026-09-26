@@ -51,8 +51,13 @@ public class ReaderController {
     public String readerDelete(HttpServletRequest request,RedirectAttributes redirectAttributes){
         int readerId= Integer.parseInt(request.getParameter("readerId"));
         boolean success=readerInfoService.deleteReaderInfo(readerId);
+        // 关键：读者卡必须一起删。
+        // 原先只删 reader_info，reader_card 会留下来 —— 该 reader_id 仍能通过登录校验
+        // （密码还在），但登录后个人信息页取不到数据。实测确认过这个幽灵账号现象。
+        // 顺序：先删 reader_info 再删 reader_card；两者都做，任一步失败都如实报错。
+        boolean cardDeleted=readerCardService.deleteReaderCard(readerId);
 
-        if(success){
+        if(success && cardDeleted){
             redirectAttributes.addFlashAttribute("succ", "删除成功！");
             return "redirect:/allreaders.html";
         }else {
@@ -64,6 +69,11 @@ public class ReaderController {
     @RequestMapping("/reader_info.html")
     public ModelAndView toReaderInfo(HttpServletRequest request) {
         ReaderCard readerCard=(ReaderCard) request.getSession().getAttribute("readercard");
+        // 会话守卫：门票不在（未登录 / 会话过期 / 同一浏览器已切到管理员）时重定向登录页。
+        // 原实现直接 readerCard.getReaderId()，会抛 NPE 让整页 500。
+        if (readerCard == null) {
+            return new ModelAndView("redirect:/login.html");
+        }
         ReaderInfo readerInfo=readerInfoService.getReaderInfo(readerCard.getReaderId());
         ModelAndView modelAndView=new ModelAndView("reader_info");
         modelAndView.addObject("readerinfo",readerInfo);
@@ -155,6 +165,10 @@ public class ReaderController {
     @RequestMapping("reader_repasswd_do.html")
     public String readerRePasswdDo(HttpServletRequest request,String oldPasswd,String newPasswd,String reNewPasswd,RedirectAttributes redirectAttributes){
         ReaderCard readerCard=(ReaderCard) request.getSession().getAttribute("readercard");
+        // 会话守卫：表单提交时门票也可能已失效（会话过期 / 已在同浏览器切到管理员）。
+        if (readerCard == null) {
+            return "redirect:/login.html";
+        }
         int readerId=readerCard.getReaderId();
         String passwd=readerCard.getPasswd();
 
@@ -220,6 +234,10 @@ public class ReaderController {
     @RequestMapping("reader_info_edit.html")
     public ModelAndView readerInfoEditReader(HttpServletRequest request){
         ReaderCard readerCard=(ReaderCard) request.getSession().getAttribute("readercard");
+        // 会话守卫，同 toReaderInfo：缺门票时重定向登录页而不是抛 NPE。
+        if (readerCard == null) {
+            return new ModelAndView("redirect:/login.html");
+        }
         ReaderInfo readerInfo=readerInfoService.getReaderInfo(readerCard.getReaderId());
         ModelAndView modelAndView=new ModelAndView("reader_info_edit");
         modelAndView.addObject("readerinfo",readerInfo);
@@ -229,6 +247,10 @@ public class ReaderController {
     @RequestMapping("reader_edit_do_r.html")
     public String readerInfoEditDoReader(HttpServletRequest request,String name,String sex,String birth,String address,String telcode,RedirectAttributes redirectAttributes){
         ReaderCard readerCard=(ReaderCard) request.getSession().getAttribute("readercard");
+        // 会话守卫：同 readerRePasswdDo。
+        if (readerCard == null) {
+            return "redirect:/login.html";
+        }
         if (!readerCard.getName().equals(name)){
             boolean succo=readerCardService.updateName(readerCard.getReaderId(),name);
             SimpleDateFormat sdf=new SimpleDateFormat("yyyy-MM-dd");

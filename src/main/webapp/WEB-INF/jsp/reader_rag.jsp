@@ -167,6 +167,17 @@
             }, 800);
             return;
         }
+        if (code === "401") {
+            // 已登录，但登的是管理员账号 —— 本页只服务读者。
+            // **这里刻意不跳登录页**：端别不符是重登解决不了的，
+            // 跳过去只会让用户在登录页反复重登却始终进不来（曾经就是这个死循环）。
+            // 正确做法是原地说清"需要哪一类账号"，并给一个能真正解决问题的出口。
+            appendMessage("助手", msgOf(res, "此功能仅读者可用"), false);
+            renderReferences(null);
+            $("#askTip").html('当前登录的是管理员账号，本页需要读者账号。'
+                + '<a href="' + CTX + '/logout.html">点此退出后换读者账号登录</a>。');
+            return;
+        }
         if (code === "503") {
             appendMessage("助手", msgOf(res, "智能问答未启用"), false);
             renderReferences(null);

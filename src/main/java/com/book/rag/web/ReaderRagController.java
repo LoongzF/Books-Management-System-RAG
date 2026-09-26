@@ -79,6 +79,11 @@ public class ReaderRagController extends AbstractRagController {
         return "读者端";
     }
 
+    @Override
+    protected String wrongSideMessage() {
+        return MSG_NEED_READER;
+    }
+
     /** 提问。校验是第一句，被拒绝时不会触发任何检索或生成。 */
     @Override
     @RequestMapping(value = "/ask", method = RequestMethod.POST)

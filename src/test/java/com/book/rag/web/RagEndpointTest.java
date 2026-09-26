@@ -92,10 +92,12 @@ public class RagEndpointTest {
         AdminRagController controller = adminController();
         HttpSession readerSession = readerSession();
 
-        assertRejected(controller.doAsk(readerSession, "test"), "403");
-        assertRejected(controller.doReferences(readerSession), "403");
-        assertRejected(controller.doRebuild(readerSession), "403");
-        assertRejected(controller.doStatus(readerSession), "403");
+        // 401 而非 403：已登录但端别不符。两者分开是为了让前端区分
+        // "去登录"（403，登录能解决）与"换个账号"（401，重登同一个账号解决不了）。
+        assertRejected(controller.doAsk(readerSession, "test"), "401");
+        assertRejected(controller.doReferences(readerSession), "401");
+        assertRejected(controller.doRebuild(readerSession), "401");
+        assertRejected(controller.doStatus(readerSession), "401");
     }
 
     /** 反向：管理员会话访问读者端接口也必须被拒绝。 */
@@ -104,9 +106,9 @@ public class RagEndpointTest {
         ReaderRagController controller = readerController();
         HttpSession adminSession = adminSession();
 
-        assertRejected(controller.doAsk(adminSession, "test"), "403");
-        assertRejected(controller.doReferences(adminSession), "403");
-        assertRejected(controller.doStatus(adminSession), "403");
+        assertRejected(controller.doAsk(adminSession, "test"), "401");
+        assertRejected(controller.doReferences(adminSession), "401");
+        assertRejected(controller.doStatus(adminSession), "401");
     }
 
     /**
@@ -129,7 +131,7 @@ public class RagEndpointTest {
                 answerService(props, storeWithOneBook(), new FakeLlmClient("回答")), veryMuchAlive);
         HttpSession readerSession = readerSession();
 
-        assertRejected(controller.doRebuild(readerSession), "403");
+        assertRejected(controller.doRebuild(readerSession), "401");
         Assert.assertNull(veryMuchAlive.getStatus().getLastError(),
                 "读者被拒绝的重建请求不得触碰 IndexService");
         Assert.assertFalse(hasAnyHistory(readerSession),
@@ -455,7 +457,7 @@ public class RagEndpointTest {
      */
     @Test
     public void 重建被拒绝时既不返回计数也不返回失败标记() {
-        Map<String, Object> body = assertRejected(adminController().doRebuild(readerSession()), "403");
+        Map<String, Object> body = assertRejected(adminController().doRebuild(readerSession()), "401");
 
         Assert.assertFalse(body.containsKey("inserted"), "被拒绝的响应不含任何统计，响应体：" + body);
         Assert.assertFalse(body.containsKey("failed"), "被拒绝的响应不含失败标记，响应体：" + body);

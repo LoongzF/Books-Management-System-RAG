@@ -76,11 +76,30 @@ public abstract class AbstractRagController {
     public static final String REFERENCES_KEY_READER = "rag_references_reader";
 
     static final String CODE_OK = "200";
+    /**
+     * 未登录：**完全没有**登录凭据（会话里两张门票都没有）。
+     * 前端据此跳登录页 —— 这一步是有意义的，因为去登录确实能解决问题。
+     */
     static final String CODE_FORBIDDEN = "403";
+    /**
+     * 已登录，但登的是**另一端**。与 {@link #CODE_FORBIDDEN} 分开的理由是用户体验：
+     * 两者此前共用 403 与同一句"请先登录"，前端一律跳登录页，
+     * 结果是**已经登录的用户被踢回登录页，而重新登录同样的账号仍然被拒** ——
+     * 一个走不出去的死循环（端别根本不符，重登一百次也没用）。
+     * 因此这里单独给码，让前端显示"需要另一类账号"而不是跳转。
+     */
+    static final String CODE_WRONG_SIDE = "401";
     static final String CODE_DISABLED = "503";
 
-    /** 未登录（含"登的是另一端"）。措辞不区分两种情形 —— 不向调用方泄露端别结构。 */
+    /** 完全无凭据。措辞不区分端别结构。 */
     static final String MSG_NOT_LOGGED_IN = "请先登录";
+    /**
+     * 已登录但端别不符。会明说"需要哪一类账号"，因为这不构成信息泄露：
+     * 用户自己刚用那个账号登录过，本来就知道；
+     * 而含糊其辞的代价是用户对着登录页反复重登却始终进不去。
+     */
+    static final String MSG_NEED_ADMIN = "当前登录的是读者账号，此功能仅管理员可用";
+    static final String MSG_NEED_READER = "当前登录的是管理员账号，此功能仅读者可用";
     /** 未启用：{@code rag.enabled=false} 或未配置 API Key。 */
     static final String MSG_DISABLED = "智能问答未启用";
     /**
@@ -152,8 +171,17 @@ public abstract class AbstractRagController {
      * 差异只可能来自 {@link #sessionKey()} 这个返回值，不可能来自校验逻辑本身。
      *
      * <p>参数允许为 {@code null}（= 请求没带会话）：未登录的探测不该为它创建一个会话，
-     * 因此端点传进来的是 {@code request.getSession(false)}。没有会话与
-     * "会话里没有本端门票"在这里是同一件事，一律 {@code 403}。
+     * 因此端点传进来的是 {@code request.getSession(false)}。
+     *
+     * <p><b>三种拒绝要分清</b>（这是本方法唯一复杂的地方）：
+     * <ol>
+     *   <li>没有会话，或会话里本端与他端门票<b>都没有</b> → {@code 403}。
+     *       真未登录，前端跳登录页是对的；</li>
+     *   <li>会话里<b>有他端门票、没有本端门票</b> → {@code 401}。
+     *       已登录但端别不符，前端**不跳转**，改为提示"当前是另一类账号"。
+     *       早先这里与第 1 种共用 403，导致已登录用户被踢回登录页且重登无解；</li>
+     *   <li>本端门票在场但模块未启用 → {@code 503}。</li>
+     * </ol>
      *
      * <p>顺序：先门票、后启用开关。反过来会让未登录的调用方通过 {@code 503}/{@code 403}
      * 的差别推断出本模块的配置状态。附带的好处是即使装配出了岔子（{@code ragProperties}
@@ -161,6 +189,12 @@ public abstract class AbstractRagController {
      */
     protected final Map<String, Object> checkAccess(HttpSession session) {
         if (session == null || session.getAttribute(sessionKey()) == null) {
+            // 本端门票不在。再看他端有没有：有 → 已登录但走错了端，给 401 而非 403。
+            boolean otherSideLoggedIn = session != null
+                    && session.getAttribute(otherSessionKey()) != null;
+            if (otherSideLoggedIn) {
+                return error(CODE_WRONG_SIDE, wrongSideMessage());
+            }
             return error(CODE_FORBIDDEN, MSG_NOT_LOGGED_IN);
         }
         if (!ragProperties.isEnabled()) {
@@ -168,6 +202,23 @@ public abstract class AbstractRagController {
         }
         return null;
     }
+
+    /**
+     * 另一端的会话门票键。用于区分"完全未登录"与"登录了另一端"。
+     *
+     * <p>实现放在本类而不是交给子类覆写：它可以从 {@link #sessionKey()} 直接推出，
+     * 让子类多实现一个方法只会多一个写错的机会，而写错的后果是权限判定出错。
+     */
+    private String otherSessionKey() {
+        return SESSION_KEY_ADMIN.equals(sessionKey()) ? SESSION_KEY_READER : SESSION_KEY_ADMIN;
+    }
+
+    /**
+     * 登错端时的提示文案。**由子类声明**，而不是拿 {@link #sideName()} 去反推 ——
+     * 后者是日志用的端别名，与面向用户的文案不是一回事，
+     * 用它拼文案会在改日志措辞时悄悄改掉用户看到的提示。
+     */
+    protected abstract String wrongSideMessage();
 
     // ---------------- 处理方法的共用实现 ----------------
     //

@@ -104,14 +104,14 @@ public class LendController {
     }
     @RequestMapping("/mylend.html")
     public ModelAndView myLend(HttpServletRequest request){
-        ReaderCard readerCard=(ReaderCard) request.getSession().getAttribute("readercard");
-        // 会话守卫：未登录/会话过期/同浏览器已切到管理员时，readercard 门票已不在。
-        // 原实现直接 readerCard.getReaderId()，会抛 NPE 让整页 500 ——
-        // 用户看到的是"服务器错误"而不是"请先登录"，既难懂也不好排查。
-        // 改为重定向登录页：与其它未登录路径的处理方式一致。
-        if (readerCard == null) {
-            return new ModelAndView("redirect:/login.html");
+        // 会话守卫：未登录 → 登录页；登的是管理员 → 管理员首页。
+        // 原实现直接 readerCard.getReaderId()，会抛 NPE 让整页 500。
+        // 详见 ReaderSessionGuard 的说明。
+        String redirect = ReaderSessionGuard.redirectIfNotReader(request);
+        if (redirect != null) {
+            return new ModelAndView("redirect:" + redirect);
         }
+        ReaderCard readerCard=(ReaderCard) request.getSession().getAttribute("readercard");
         ModelAndView modelAndView=new ModelAndView("reader_lend_list");
         modelAndView.addObject("list",lendService.myLendList(readerCard.getReaderId()));
         return modelAndView;

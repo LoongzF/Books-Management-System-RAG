@@ -68,12 +68,12 @@ public class ReaderController {
     }
     @RequestMapping("/reader_info.html")
     public ModelAndView toReaderInfo(HttpServletRequest request) {
-        ReaderCard readerCard=(ReaderCard) request.getSession().getAttribute("readercard");
-        // 会话守卫：门票不在（未登录 / 会话过期 / 同一浏览器已切到管理员）时重定向登录页。
-        // 原实现直接 readerCard.getReaderId()，会抛 NPE 让整页 500。
-        if (readerCard == null) {
-            return new ModelAndView("redirect:/login.html");
+        // 会话守卫：未登录 → 登录页；登的是管理员 → 管理员首页（详见 ReaderSessionGuard）。
+        String redirect = ReaderSessionGuard.redirectIfNotReader(request);
+        if (redirect != null) {
+            return new ModelAndView("redirect:" + redirect);
         }
+        ReaderCard readerCard=(ReaderCard) request.getSession().getAttribute("readercard");
         ReaderInfo readerInfo=readerInfoService.getReaderInfo(readerCard.getReaderId());
         ModelAndView modelAndView=new ModelAndView("reader_info");
         modelAndView.addObject("readerinfo",readerInfo);
@@ -164,11 +164,12 @@ public class ReaderController {
     //用户功能--修改密码执行
     @RequestMapping("reader_repasswd_do.html")
     public String readerRePasswdDo(HttpServletRequest request,String oldPasswd,String newPasswd,String reNewPasswd,RedirectAttributes redirectAttributes){
-        ReaderCard readerCard=(ReaderCard) request.getSession().getAttribute("readercard");
-        // 会话守卫：表单提交时门票也可能已失效（会话过期 / 已在同浏览器切到管理员）。
-        if (readerCard == null) {
-            return "redirect:/login.html";
+        // 会话守卫：表单提交时门票也可能已失效。登错端同样送去本端首页而不是登录页。
+        String redirect = ReaderSessionGuard.redirectIfNotReader(request);
+        if (redirect != null) {
+            return "redirect:" + redirect;
         }
+        ReaderCard readerCard=(ReaderCard) request.getSession().getAttribute("readercard");
         int readerId=readerCard.getReaderId();
         String passwd=readerCard.getPasswd();
 
@@ -233,11 +234,12 @@ public class ReaderController {
 //读者功能--读者信息修改
     @RequestMapping("reader_info_edit.html")
     public ModelAndView readerInfoEditReader(HttpServletRequest request){
-        ReaderCard readerCard=(ReaderCard) request.getSession().getAttribute("readercard");
-        // 会话守卫，同 toReaderInfo：缺门票时重定向登录页而不是抛 NPE。
-        if (readerCard == null) {
-            return new ModelAndView("redirect:/login.html");
+        // 会话守卫：同 toReaderInfo。
+        String redirect = ReaderSessionGuard.redirectIfNotReader(request);
+        if (redirect != null) {
+            return new ModelAndView("redirect:" + redirect);
         }
+        ReaderCard readerCard=(ReaderCard) request.getSession().getAttribute("readercard");
         ReaderInfo readerInfo=readerInfoService.getReaderInfo(readerCard.getReaderId());
         ModelAndView modelAndView=new ModelAndView("reader_info_edit");
         modelAndView.addObject("readerinfo",readerInfo);
@@ -246,11 +248,12 @@ public class ReaderController {
     }
     @RequestMapping("reader_edit_do_r.html")
     public String readerInfoEditDoReader(HttpServletRequest request,String name,String sex,String birth,String address,String telcode,RedirectAttributes redirectAttributes){
-        ReaderCard readerCard=(ReaderCard) request.getSession().getAttribute("readercard");
         // 会话守卫：同 readerRePasswdDo。
-        if (readerCard == null) {
-            return "redirect:/login.html";
+        String redirect = ReaderSessionGuard.redirectIfNotReader(request);
+        if (redirect != null) {
+            return "redirect:" + redirect;
         }
+        ReaderCard readerCard=(ReaderCard) request.getSession().getAttribute("readercard");
         if (!readerCard.getName().equals(name)){
             boolean succo=readerCardService.updateName(readerCard.getReaderId(),name);
             SimpleDateFormat sdf=new SimpleDateFormat("yyyy-MM-dd");

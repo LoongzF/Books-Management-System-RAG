@@ -1,0 +1,732 @@
+/* ===========================================================================
+   notion-note.css —— Notion 笔记风格主题
+   ---------------------------------------------------------------------------
+   设计参考：D:\Myprogram\MyApp\src\themes\notebook.css
+
+   视觉语言（与 Neo-Brutalism 完全相反的一组选择）：
+     极细边框 —— 1px 半透明墨色（Neo 是 2–3px 实心黑边）
+     无投影   —— 靠背景色差与发丝线分区（Neo 是 5px 硬投影）
+     低饱和   —— 仅用彩色做「标记」，不用来铺面（Neo 是多色印刷铺面）
+     小圆角   —— 3–8px（Neo 是 1–3px 的近乎直角）
+     紧凑排版 —— 13px 正文、更小的行距（Neo 是 14px 且留白更大）
+
+   实现方式：**只做变量重映射 + 少量结构覆盖**，不改 neo-brutalism.css 一行。
+   原因：现有皮肤的颜色几乎全部走 --neo-* 变量（--neo-ink 用了 67 处、
+   --neo-line 18 处、--neo-shadow 20 处），因此重新给这些变量赋值
+   就能整体改变观感；而边框宽度与投影的"硬"感也挂在这几个变量上，
+   把 --neo-line 改成 1px、把 --neo-shadow 改成透明即可一次性去掉。
+
+   加载顺序：本文件必须在 neo-brutalism.css 之后引入。
+   两者特异性相同（都是 body.neo[data-appearance=...]），后者胜出靠的是顺序。
+   =========================================================================== */
+
+/* ---------------------------------------------------------------------------
+   1. 变量重映射：把 Neo 的一套观感全部替换为 Notion 的一套
+   --------------------------------------------------------------------------- */
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo),
+html[data-appearance="notion"] body.neo {
+    /* --- 纸与墨：Notion 是纯白画布 + 暖灰文字，不是米白纸面 --- */
+    --neo-paper:        #ffffff;
+    --neo-paper-deep:   #f7f7f5;
+    --neo-sheet:        #ffffff;
+    --neo-sheet-strong: #ffffff;
+    --neo-ink:          #37352f;
+    --neo-ink-soft:     rgba(55, 53, 47, .65);
+    --neo-ink-faint:    rgba(55, 53, 47, .45);
+
+    /* --- 边框：极细发丝线。宽度同时从 2px/3px 降到 1px --- */
+    --neo-line:       1px solid var(--neo-hairline);
+    --neo-line-heavy: 1px solid var(--neo-hairline-strong);
+    --neo-hairline:        rgba(55, 53, 47, .14);
+    --neo-hairline-strong: rgba(55, 53, 47, .24);
+
+    /* --- 投影：Notion 不用硬投影。把投影色设为透明，20 处 box-shadow 一并失效 --- */
+    --neo-shadow:         transparent;
+    --neo-hard-shadow:    0 0 0 transparent;
+    --neo-hard-shadow-sm: 0 0 0 transparent;
+
+    /* --- 墨色板 → Notion 的低饱和标记色 ---
+       注意：这些名字仍叫 coral/sun/teal…，值是 Notion 的调色板。
+       好处是 neo-brutalism.css 里按名字取色的地方（表格悬停、卡片标记、
+       侧边栏每项一个色）自动变成低饱和标记，无需逐条覆盖。 */
+    --neo-coral:  #e16259;
+    --neo-sun:    #cb912f;
+    --neo-rose:   #c14c8a;
+    --neo-teal:   #337ea9;
+    --neo-ochre:  #d9730d;
+    --neo-leaf:   #448361;
+    --neo-orange: #d9730d;
+    --neo-blue:   #337ea9;
+    --neo-stone:  #787774;
+
+    /* --- 主色：Notion 的强调色是"墨色本身"，不是某种彩色 --- */
+    --neo-accent:      #37352f;
+    --neo-accent-deep: #24231f;
+    --neo-accent-soft: rgba(55, 53, 47, .09);
+
+    /* --- 排版：系统字体栈 + 更小的正文字号 --- */
+    --neo-font-ui:   -apple-system, BlinkMacSystemFont, "Segoe UI",
+                     "Microsoft YaHei", "PingFang SC", "Helvetica Neue", sans-serif;
+    --neo-font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+    /* --- 动效：更短、更平，去掉"机械"感 --- */
+    --neo-motion: 140ms;
+}
+
+/* ---------------------------------------------------------------------------
+   2. 结构覆盖：变量做不到的部分
+   --------------------------------------------------------------------------- */
+
+/* 2.1 画布：去掉 Neo 的印刷网点网格，换 Notion 的纯色画布。
+   两个声明都写成 background-color / background-image（而不是 background 简写），
+   原因：background 简写会把 background-position、background-size 等一并重置，
+   而 .neo-hero 这类元素靠简写设置了背景图与定位 —— 早先这里误用过简写，
+   结果把主视觉背景图连带清掉了。本条只碰 body 自身，刻意不下探到后代。 */
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo),
+html[data-appearance="notion"] body.neo {
+    background-color: #ffffff;
+    background-image: none;
+    font-size: 13.5px;
+    line-height: 1.62;
+}
+
+/* 2.2 侧边栏：Notion 的侧栏是 #f7f7f5，右边一条发丝线，没有粗分割 */
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-rail,
+html[data-appearance="notion"] body.neo .neo-rail{
+    background: #f7f7f5;
+    border-right: 1px solid var(--neo-hairline);
+    padding: 16px 12px 12px;
+}
+
+/* 2.3 品牌区：Notion 用方形小图标 + 粗体站名，不做彩色色块投影 */
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-rail .neo-brand,
+html[data-appearance="notion"] body.neo .neo-rail .neo-brand{
+    border-bottom: 1px solid var(--neo-hairline);
+    padding-bottom: 12px;
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-rail .neo-brand-mark,
+html[data-appearance="notion"] body.neo .neo-rail .neo-brand-mark{
+    width: 30px;
+    height: 30px;
+    margin-bottom: 8px;
+    border: 1px solid var(--neo-hairline-strong);
+    border-radius: 4px;
+    background: #ffffff;
+    font: 700 15px/28px var(--neo-font-ui);
+    text-align: center;
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-rail .neo-brand-name,
+html[data-appearance="notion"] body.neo .neo-rail .neo-brand-name{ font-size: 14.5px; font-weight: 700; }
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-rail .neo-brand-sub,
+html[data-appearance="notion"] body.neo .neo-rail .neo-brand-sub{ letter-spacing: .1em; font-weight: 600; }
+
+/* 2.4 导航项：Notion 的侧栏项是"悬停变灰底、无边框、无位移" */
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-rail .neo-link,
+html[data-appearance="notion"] body.neo .neo-rail .neo-link{
+    min-height: 32px;
+    border: 0;
+    border-radius: 4px;
+    padding: 0 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--neo-ink-soft);
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-rail .neo-link:hover,,
+html[data-appearance="notion"] body.neo .neo-rail .neo-link:hover,
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-rail .neo-link:focus,
+html[data-appearance="notion"] body.neo .neo-rail .neo-link:focus{
+    border: 0;
+    background: rgba(55, 53, 47, .08);
+    color: var(--neo-ink);
+    transform: none;
+    box-shadow: none;
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-rail .neo-link.is-active,
+html[data-appearance="notion"] body.neo .neo-rail .neo-link.is-active{
+    border: 0;
+    background: rgba(55, 53, 47, .1);
+    color: var(--neo-ink);
+    font-weight: 600;
+    box-shadow: none;
+}
+
+/* 去掉激活项右侧的"套准标记"方块与左侧色条 */
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-rail .neo-link.is-active::after,
+html[data-appearance="notion"] body.neo .neo-rail .neo-link.is-active::after{ display: none; }
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-rail .neo-group-label,
+html[data-appearance="notion"] body.neo .neo-rail .neo-group-label{
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: none;
+    font-size: 11px;
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-rail .neo-user,
+html[data-appearance="notion"] body.neo .neo-rail .neo-user{
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    padding: 6px 8px;
+    font-weight: 500;
+    font-size: 12px;
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-rail .neo-user:hover,
+html[data-appearance="notion"] body.neo .neo-rail .neo-user:hover{ background: rgba(55, 53, 47, .08); }
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-rail .neo-logout,
+html[data-appearance="notion"] body.neo .neo-rail .neo-logout{
+    border: 1px solid var(--neo-hairline-strong);
+    border-radius: 4px;
+    background: #ffffff;
+    box-shadow: none;
+    font-weight: 500;
+    min-height: 30px;
+    line-height: 28px;
+    font-size: 12.5px;
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-rail .neo-logout:hover,
+html[data-appearance="notion"] body.neo .neo-rail .neo-logout:hover{
+    background: rgba(55, 53, 47, .06);
+    color: var(--neo-ink);
+    transform: none;
+    box-shadow: none;
+}
+
+/* 2.5 面板与卡片：白底 + 发丝线 + 小圆角，无投影 */
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .panel,
+html[data-appearance="notion"] body.neo .panel{
+    border: 1px solid var(--neo-hairline);
+    border-radius: 6px;
+    box-shadow: none;
+}
+
+/* 面板标题去掉 Neo 的三段渐变色带，改 Notion 的纯浅灰标题条 */
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .panel-default > .panel-heading,,
+html[data-appearance="notion"] body.neo .panel-default > .panel-heading,
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .panel-primary > .panel-heading,
+html[data-appearance="notion"] body.neo .panel-primary > .panel-heading{
+    background: #f7f7f5;
+    border-bottom: 1px solid var(--neo-hairline);
+    padding: 10px 14px;
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .panel-title,
+html[data-appearance="notion"] body.neo .panel-title{ font-size: 14px; font-weight: 600; letter-spacing: 0; }
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .panel-footer,
+html[data-appearance="notion"] body.neo .panel-footer{
+    background: #fbfbfa;
+    border-top: 1px solid var(--neo-hairline);
+}
+
+/* 2.6 表格：Notion 表格只用横线，表头灰字小号，行悬停浅灰 */
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .table > thead > tr > th,
+html[data-appearance="notion"] body.neo .table > thead > tr > th{
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--neo-hairline-strong);
+    background: #fbfbfa;
+    font: 600 11px/1.4 var(--neo-font-ui);
+    letter-spacing: .02em;
+    text-transform: none;
+    color: var(--neo-ink-soft);
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .table > tbody > tr > td,
+html[data-appearance="notion"] body.neo .table > tbody > tr > td{
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--neo-hairline);
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .table > tbody > tr:hover > td,
+html[data-appearance="notion"] body.neo .table > tbody > tr:hover > td{ background: #f7f7f5; }
+
+/* 2.7 按钮：Notion 是"浅灰底 + 发丝线 + 无位移"，危险色保留红 */
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .btn,
+html[data-appearance="notion"] body.neo .btn{
+    border: 1px solid var(--neo-hairline-strong);
+    border-radius: 4px;
+    background: #ffffff;
+    color: var(--neo-ink);
+    box-shadow: none;
+    font-weight: 500;
+    padding: 5px 11px;
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .btn:hover,,
+html[data-appearance="notion"] body.neo .btn:hover,
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .btn:focus,
+html[data-appearance="notion"] body.neo .btn:focus{
+    background: rgba(55, 53, 47, .06);
+    transform: none;
+    box-shadow: none;
+    border-color: var(--neo-hairline-strong);
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .btn:active,
+html[data-appearance="notion"] body.neo .btn:active{ transform: none; box-shadow: none; }
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .btn:focus,
+html[data-appearance="notion"] body.neo .btn:focus{ outline: 2px solid rgba(55, 53, 47, .35); outline-offset: 1px; }
+
+/* 语义色改为 Notion 的浅色底 + 深色字（而不是 Neo 的实心色块） */
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .btn-primary,
+html[data-appearance="notion"] body.neo .btn-primary{ background: #37352f; color: #ffffff; border-color: #37352f; }
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .btn-primary:hover,,
+html[data-appearance="notion"] body.neo .btn-primary:hover,
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .btn-primary:focus,
+html[data-appearance="notion"] body.neo .btn-primary:focus{ background: #24231f; color: #ffffff; }
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .btn-success,
+html[data-appearance="notion"] body.neo .btn-success{ background: #edf3ec; color: #448361; border-color: rgba(68, 131, 97, .3); }
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .btn-success:hover,
+html[data-appearance="notion"] body.neo .btn-success:hover{ background: #e2ede1; color: #448361; }
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .btn-info,
+html[data-appearance="notion"] body.neo .btn-info{ background: #e7f3f8; color: #337ea9; border-color: rgba(51, 126, 169, .3); }
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .btn-info:hover,
+html[data-appearance="notion"] body.neo .btn-info:hover{ background: #dcecf4; color: #337ea9; }
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .btn-warning,
+html[data-appearance="notion"] body.neo .btn-warning{ background: #fbf3db; color: #b7791f; border-color: rgba(203, 145, 47, .3); }
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .btn-warning:hover,
+html[data-appearance="notion"] body.neo .btn-warning:hover{ background: #f7ecc9; color: #b7791f; }
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .btn-danger,
+html[data-appearance="notion"] body.neo .btn-danger{ background: #fdebec; color: #e16259; border-color: rgba(225, 98, 89, .3); }
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .btn-danger:hover,
+html[data-appearance="notion"] body.neo .btn-danger:hover{ background: #fadde0; color: #e16259; }
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .btn-xs,
+html[data-appearance="notion"] body.neo .btn-xs{ padding: 2px 8px; font-size: 11.5px; }
+
+/* 2.8 表单：Notion 输入框是极浅灰底、无边框（聚焦才显边） */
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .form-control,
+html[data-appearance="notion"] body.neo .form-control{
+    min-height: 34px;
+    padding: 6px 10px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: rgba(55, 53, 47, .055);
+    font-size: 13.5px;
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .form-control:focus,
+html[data-appearance="notion"] body.neo .form-control:focus{
+    background: #ffffff;
+    border-color: var(--neo-hairline-strong);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(55, 53, 47, .07);
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .input-group-addon,
+html[data-appearance="notion"] body.neo .input-group-addon{
+    border: 1px solid var(--neo-hairline);
+    border-radius: 4px;
+    background: #f7f7f5;
+    font-weight: 500;
+}
+
+/* 2.9 提示条：Notion 用整块浅色底 + 同色深字，左侧不加重边 */
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .alert,
+html[data-appearance="notion"] body.neo .alert{
+    border: 0;
+    border-radius: 4px;
+    box-shadow: none;
+    padding: 11px 14px;
+    font-size: 13.5px;
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .alert-success,
+html[data-appearance="notion"] body.neo .alert-success{ background: #edf3ec; color: #3c6f55; }
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .alert-info,
+html[data-appearance="notion"] body.neo .alert-info{ background: #e7f3f8; color: #2c6b90; }
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .alert-warning,
+html[data-appearance="notion"] body.neo .alert-warning{ background: #fbf3db; color: #8f6a1c; }
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .alert-danger,
+html[data-appearance="notion"] body.neo .alert-danger{ background: #fdebec; color: #b64a43; }
+
+/* 2.10 徽章与标签：Notion 的标签是浅底深字的小圆角块 */
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .label,,
+html[data-appearance="notion"] body.neo .label,
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .badge,
+html[data-appearance="notion"] body.neo .badge{
+    border: 0;
+    border-radius: 3px;
+    font: 600 11px/1.5 var(--neo-font-ui);
+    padding: 2px 7px;
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .label-default,,
+html[data-appearance="notion"] body.neo .label-default,
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .badge,
+html[data-appearance="notion"] body.neo .badge{ background: #f1f1ef; color: #5f5e59; }
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .label-success,
+html[data-appearance="notion"] body.neo .label-success{ background: #edf3ec; color: #448361; }
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .label-info,
+html[data-appearance="notion"] body.neo .label-info{ background: #e7f3f8; color: #337ea9; }
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .label-warning,
+html[data-appearance="notion"] body.neo .label-warning{ background: #fbf3db; color: #b7791f; }
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .label-primary,
+html[data-appearance="notion"] body.neo .label-primary{ background: #f1f1ef; color: #37352f; }
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .label-danger,
+html[data-appearance="notion"] body.neo .label-danger{ background: #fdebec; color: #e16259; }
+
+/* 2.11 模态框：大圆角 + 柔和阴影（Neo 是硬边框 + 硬投影） */
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .modal-content,
+html[data-appearance="notion"] body.neo .modal-content{
+    border: 1px solid var(--neo-hairline);
+    border-radius: 8px;
+    box-shadow: 0 14px 40px rgba(15, 15, 15, .16);
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .modal-header,
+html[data-appearance="notion"] body.neo .modal-header{
+    background: #ffffff;
+    border-bottom: 1px solid var(--neo-hairline);
+    padding: 14px 18px;
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .modal-title,
+html[data-appearance="notion"] body.neo .modal-title{ font-weight: 600; font-size: 15px; letter-spacing: 0; }
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .modal-footer,
+html[data-appearance="notion"] body.neo .modal-footer{ background: #fbfbfa; border-top: 1px solid var(--neo-hairline); }
+
+/* 2.12 下拉菜单与分页 */
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .dropdown-menu,
+html[data-appearance="notion"] body.neo .dropdown-menu{
+    border: 1px solid var(--neo-hairline);
+    border-radius: 6px;
+    box-shadow: 0 8px 24px rgba(15, 15, 15, .14);
+    padding: 4px;
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .dropdown-menu > li > a,
+html[data-appearance="notion"] body.neo .dropdown-menu > li > a{ border-radius: 3px; font-weight: 500; padding: 6px 10px; }
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .dropdown-menu > li > a:hover,
+html[data-appearance="notion"] body.neo .dropdown-menu > li > a:hover{ background: rgba(55, 53, 47, .08); }
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .pagination > li > a,,
+html[data-appearance="notion"] body.neo .pagination > li > a,
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .pagination > li > span,
+html[data-appearance="notion"] body.neo .pagination > li > span{
+    border: 1px solid var(--neo-hairline);
+    border-radius: 4px !important;
+    box-shadow: none;
+    font-weight: 500;
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .pagination > .active > a,
+html[data-appearance="notion"] body.neo .pagination > .active > a{ background: #37352f; border-color: #37352f; color: #ffffff; }
+
+/* ---------------------------------------------------------------------------
+   3. 页面件：色带、卡片、标题、主视觉
+   --------------------------------------------------------------------------- */
+
+/* 3.1 统计色带：Neo 是四色铺面，Notion 改白底发丝线分隔 */
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-strip,
+html[data-appearance="notion"] body.neo .neo-strip{
+    border: 1px solid var(--neo-hairline);
+    border-radius: 6px;
+    background: #ffffff;
+    box-shadow: none;
+    overflow: hidden;
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-strip > div,
+html[data-appearance="notion"] body.neo .neo-strip > div{
+    border-right: 1px solid var(--neo-hairline);
+    background: #ffffff !important;   /* 压掉 nth-child 的四色铺面 */
+    padding: 12px 16px;
+    /* 必须重申 flex 子项属性。通用皮肤靠 `flex: 1 1 150px` 让四格横排；
+       而对 flex 子项使用 background 简写会重算其布局相关属性，
+       不重申 flex 的话格子会各自撑满整行、整条缩成竖排。 */
+    flex: 1 1 150px;
+    min-width: 0;
+    /* 数值在上、标签在下：Notion 的统计块习惯把大数字放在上沿 */
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-strip span,
+html[data-appearance="notion"] body.neo .neo-strip span{ font-weight: 600; letter-spacing: .04em; text-transform: none; font-size: 11px; }
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-strip strong,
+html[data-appearance="notion"] body.neo .neo-strip strong{ font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+
+/* 3.2 卡片网格 */
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-card,
+html[data-appearance="notion"] body.neo .neo-card{
+    border: 1px solid var(--neo-hairline);
+    border-radius: 6px;
+    box-shadow: none;
+    padding: 14px;
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-card:hover,,
+html[data-appearance="notion"] body.neo .neo-card:hover,
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-card:focus,
+html[data-appearance="notion"] body.neo .neo-card:focus{
+    background: #fbfbfa;
+    transform: none;
+    box-shadow: none;
+    border-color: var(--neo-hairline-strong);
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-card:active,
+html[data-appearance="notion"] body.neo .neo-card:active{ transform: none; }
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-card h3,
+html[data-appearance="notion"] body.neo .neo-card h3{ font-size: 14.5px; font-weight: 600; letter-spacing: 0; }
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-card p,
+html[data-appearance="notion"] body.neo .neo-card p{ font-size: 12.5px; }
+
+/* 去掉卡片左上角的小色块 —— Notion 不用装饰色块 */
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-card .neo-card-mark,
+html[data-appearance="notion"] body.neo .neo-card .neo-card-mark{ display: none; }
+
+/* 3.3 小节标题：Neo 是粗底线 + 色块，Notion 是细底线 + 纯文字 */
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-section-title,
+html[data-appearance="notion"] body.neo .neo-section-title{
+    border-bottom: 1px solid var(--neo-hairline);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0;
+    margin: 26px 0 12px;
+    padding-bottom: 8px;
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-section-title::before,
+html[data-appearance="notion"] body.neo .neo-section-title::before{ display: none; }
+
+/* 3.4 页头：去掉 Neo 的粗底边与大字距 */
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-page-head,
+html[data-appearance="notion"] body.neo .neo-page-head{
+    border-bottom: 1px solid var(--neo-hairline);
+    padding-bottom: 14px;
+    margin-bottom: 20px;
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-page-head h1,,
+html[data-appearance="notion"] body.neo .neo-page-head h1,
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-page-head h2,
+html[data-appearance="notion"] body.neo .neo-page-head h2{ font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-eyebrow,
+html[data-appearance="notion"] body.neo .neo-eyebrow{
+    border: 0;
+    border-radius: 3px;
+    background: #f1f1ef;
+    color: var(--neo-ink-soft);
+    font: 600 10px/1.5 var(--neo-font-ui);
+    letter-spacing: .05em;
+    text-transform: none;
+    padding: 3px 7px;
+}
+
+/* 3.5 主视觉：Notion 的封面是圆角图片 + 下方白底标题区，不叠色块 */
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-hero,
+html[data-appearance="notion"] body.neo .neo-hero{
+    border: 0;
+    border-radius: 8px;
+    box-shadow: none;
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-hero::after,
+html[data-appearance="notion"] body.neo .neo-hero::after{
+    background: linear-gradient(0deg,
+        rgba(15, 15, 15, .62) 0%,
+        rgba(15, 15, 15, .18) 52%,
+        rgba(15, 15, 15, .06) 100%);
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-hero-inner,
+html[data-appearance="notion"] body.neo .neo-hero-inner{ padding: 54px 32px 46px; }
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-hero h1,
+html[data-appearance="notion"] body.neo .neo-hero h1{
+    font-size: clamp(26px, 3vw, 40px);
+    font-weight: 700;
+    letter-spacing: -.025em;
+    text-shadow: 0 1px 12px rgba(15, 15, 15, .5);
+}
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-hero p,
+html[data-appearance="notion"] body.neo .neo-hero p{ font-size: 14px; text-shadow: 0 1px 10px rgba(15, 15, 15, .5); }
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-hero .neo-eyebrow,
+html[data-appearance="notion"] body.neo .neo-hero .neo-eyebrow{ background: rgba(255, 255, 255, .92); color: #37352f; }
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-hero-actions .btn,
+html[data-appearance="notion"] body.neo .neo-hero-actions .btn{ box-shadow: none; }
+
+/* 3.6 检索页：居中态卡片改为 Notion 的浮层样式；历史标记改为浅色胶囊 */
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo).neo-query-empty .neo-search-wrap,
+html[data-appearance="notion"] body.neo.neo-query-empty .neo-search-wrap{
+    border: 1px solid var(--neo-hairline);
+    border-radius: 8px;
+    box-shadow: 0 8px 28px rgba(15, 15, 15, .07);
+    padding: 28px 24px;
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-search-title,
+html[data-appearance="notion"] body.neo .neo-search-title{ font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-chip,
+html[data-appearance="notion"] body.neo .neo-chip{
+    border: 1px solid var(--neo-hairline);
+    border-radius: 999px;
+    background: #f7f7f5;
+    box-shadow: none;
+    font-weight: 500;
+    font-size: 12.5px;
+    padding: 4px 12px;
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-chip:hover,
+html[data-appearance="notion"] body.neo .neo-chip:hover{
+    background: rgba(55, 53, 47, .09);
+    transform: none;
+    box-shadow: none;
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-chip:active,
+html[data-appearance="notion"] body.neo .neo-chip:active{ transform: none; }
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-history,
+html[data-appearance="notion"] body.neo .neo-history{ border-top: 1px solid var(--neo-hairline); }
+
+/* ---------------------------------------------------------------------------
+   3.7 版式间距适配
+   ---------------------------------------------------------------------------
+   通用皮肤用 .neo-pad-fix 把老页面那些 `padding: 70px 550px` 之类的内联写法
+   归零（0 !important），在 Neo 下靠大留白撑版式没问题；到紧凑的 Notion 下，
+   内容会一路贴到画布边缘、相邻块也粘在一起。
+   这里只补外边距与容器留白，不动任何页面结构。
+   选择器用 `.neo-rail ~ div` 精确指向侧边栏之后的同级内容块
+   —— 本项目的 JSP 里正文块都是 <aside class="neo-rail"> 的后续兄弟节点，
+      不需要像 Neo 那样插入额外的 wrapper（body 的 padding-left 已经让开侧栏）。
+   --------------------------------------------------------------------------- */
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo),
+html[data-appearance="notion"] body.neo {
+    /* padding-left 必须显式重申。CSS 规范里 padding-top / padding-bottom 是
+       padding 简写的子属性，单独声明它们会把未提及的 padding-left 重置为初始值 0，
+       从而把通用皮肤那句 `padding: 0 0 0 var(--neo-rail)` 给侧栏让出的左内边距清掉
+       —— 症状是正文被固定定位的侧栏压住、且内容看起来"消失"。
+       这里用同一个变量重申一遍，保持与 Neo 一致的让位宽度。 */
+    padding-left: var(--neo-rail);
+    padding-top: 22px;
+    padding-bottom: 42px;
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-rail ~ div,
+html[data-appearance="notion"] body.neo .neo-rail ~ div {
+    padding-left: 28px;
+    padding-right: 28px;
+    margin-bottom: 14px;
+}
+
+/* 检索表单那一行：给上下呼吸，并限制输入组宽度（Notion 不铺满整行） */
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-pad-fix .input-group,
+html[data-appearance="notion"] body.neo .neo-pad-fix .input-group {
+    max-width: 460px;
+    margin: 4px 0 2px;
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .panel,
+html[data-appearance="notion"] body.neo .panel { margin-bottom: 18px; }
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .alert,
+html[data-appearance="notion"] body.neo .alert { margin-bottom: 14px; }
+
+/* ---------------------------------------------------------------------------
+   4. 界面风格切换控件：Notion 用「分段控件」，不是两个独立硬边框按钮
+   --------------------------------------------------------------------------- */
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-theme,
+html[data-appearance="notion"] body.neo .neo-theme {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--neo-hairline);
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-theme-btns,
+html[data-appearance="notion"] body.neo .neo-theme-btns {
+    display: flex;
+    gap: 0;
+    margin-top: 7px;
+    padding: 2px;
+    border: 1px solid var(--neo-hairline);
+    border-radius: 6px;
+    background: #f1f1ef;
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-theme-btn,
+html[data-appearance="notion"] body.neo .neo-theme-btn {
+    flex: 1 1 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 26px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--neo-ink-soft);
+    font-family: var(--neo-font-ui);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-theme-btn:hover,
+html[data-appearance="notion"] body.neo .neo-theme-btn:hover {
+    background: rgba(55, 53, 47, .06);
+    color: var(--neo-ink);
+    transform: none;
+    box-shadow: none;
+}
+
+/* 当前风格：白底浮起一小片，是 Notion 分段控件的典型选中态 */
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-theme-btn.is-current,
+html[data-appearance="notion"] body.neo .neo-theme-btn.is-current {
+    background: #ffffff;
+    color: var(--neo-ink);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(15, 15, 15, .1);
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-theme-dot,
+html[data-appearance="notion"] body.neo .neo-theme-dot {
+    width: 7px;
+    height: 7px;
+    flex: 0 0 auto;
+    border: 0;
+    border-radius: 999px;
+    background: #d3a13f;
+}
+
+:is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-theme-btn[data-appearance-set="notion"] .neo-theme-dot,
+html[data-appearance="notion"] body.neo .neo-theme-btn[data-appearance-set="notion"] .neo-theme-dot {
+    background: #c9c8c4;
+}
+
+/* ---------------------------------------------------------------------------
+   5. 窄屏
+   --------------------------------------------------------------------------- */
+
+@media (max-width: 900px) {
+    :is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-rail,
+html[data-appearance="notion"] body.neo .neo-rail{ border-bottom: 1px solid var(--neo-hairline); }
+    :is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-hero,
+html[data-appearance="notion"] body.neo .neo-hero{ border-radius: 6px; }
+    :is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-rail ~ div,
+html[data-appearance="notion"] body.neo .neo-rail ~ div{ padding-left: 16px; padding-right: 16px; }
+    :is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-theme,
+html[data-appearance="notion"] body.neo .neo-theme{ margin: 0; padding: 0; border-top: 0; }
+    :is(body.neo[data-appearance="notion"], html[data-appearance="notion"] body.neo) .neo-theme-btns,
+html[data-appearance="notion"] body.neo .neo-theme-btns{ margin-top: 0; }
+}

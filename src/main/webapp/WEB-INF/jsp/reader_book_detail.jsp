@@ -5,9 +5,14 @@
     <title>《 ${detail.name}》</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" href="css/bootstrap.min.css">
-    <link rel="stylesheet" href="css/neo-brutalism.css">
+    <%-- 界面皮肤：基础皮肤在前，主题覆盖在后（同特异性靠顺序决定覆盖） --%>
+    <link rel="stylesheet" href="css/neo-brutalism.css?v=2">
+    <link rel="stylesheet" href="css/notion-note.css?v=2">
     <script src="js/jquery-3.2.1.js"></script>
     <script src="js/bootstrap.min.js" ></script>
+    <%-- 风格切换：在 head 内同步把 data-appearance 写到 <html> 上，
+         使样式表生效时属性已就位，避免首屏"先粗野后变笔记"的闪烁 --%>
+    <script src="js/appearance.js?v=2"></script>
     <style>
         body{
             background-color: rgb(240,242,245);

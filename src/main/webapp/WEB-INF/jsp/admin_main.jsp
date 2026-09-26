@@ -12,9 +12,14 @@
     <title>管理主页</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" href="css/bootstrap.min.css">
-    <link rel="stylesheet" href="css/neo-brutalism.css">
+    <%-- 界面皮肤：基础皮肤在前，主题覆盖在后（同特异性靠顺序决定覆盖） --%>
+    <link rel="stylesheet" href="css/neo-brutalism.css?v=2">
+    <link rel="stylesheet" href="css/notion-note.css?v=2">
     <script src="js/jquery-3.2.1.js"></script>
     <script src="js/bootstrap.min.js" ></script>
+    <%-- 风格切换：在 head 内同步把 data-appearance 写到 <html> 上，
+         使样式表生效时属性已就位，避免首屏"先粗野后变笔记"的闪烁 --%>
+    <script src="js/appearance.js?v=2"></script>
     <style>
         /* 管理端首页背景图（原 admin_main.jsp 用的是 <body background="img/281289-106.jpg">）。
 
@@ -29,8 +34,16 @@
              不必动用 !important（本文件其余地方也刻意不用）。
              这也意味着：**换图只改这一处 URL**，通用皮肤不用动。
 
-           底色/底纹仍然保留在声明里作为兜底：图片没加载出来时页面依然有纸面质感。 */
-        body.neo.neo-admin-home {
+           底色/底纹仍然保留在声明里作为兜底：图片没加载出来时页面依然有纸面质感。
+
+           为什么还要限定 [data-appearance="neo"]：
+              风格属性由 appearance.js 写在 <html> 上、由 sidebar.jspf 兜底写在
+              <body> 上。若这条规则不加限定，它会覆盖掉属性判定、把本页**锁死在
+              粗野派风格**下 —— 切到 Notion 后别的页面都变了，只有首页还是米白纸面加大背景图。
+              因此必须写成条件规则：这张背景图属于粗野派风格的表现，
+              Notion 风格下首页走纯白画布（见 notion-note.css）。 */
+        body.neo.neo-admin-home[data-appearance="neo"],
+        html[data-appearance="neo"] body.neo.neo-admin-home {
             background-color: var(--neo-paper-deep);
             background-image:
                 linear-gradient(color-mix(in srgb, var(--neo-ink) 38%, transparent) 0%,

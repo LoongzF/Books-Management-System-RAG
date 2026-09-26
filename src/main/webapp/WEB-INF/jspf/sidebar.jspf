@@ -105,4 +105,23 @@
 </nav>
 <div class="neo-foot"><span class="neo-user">${admin.adminId}<small>ADMIN</small></span><a class="neo-logout" href="logout.html">退出登录</a></div>
 </c:if>
+<%--
+  界面风格切换。放在侧栏最底部、退出登录之下：它是"设置"性质的操作，
+  不该和主导航抢位置，但要在每一页都能随手够到。
+
+  两个按钮都带 data-appearance-set，由 appearance.js 读它决定切换目标；
+  当前风格那个会自动加上 is-current 类（见该文件的绑定逻辑）。
+  纯前端实现：点击后写 Cookie 并刷新，因此不需要任何服务端接口。
+--%>
+<div class="neo-theme" role="group" aria-label="界面风格">
+    <span class="neo-group-label">界面风格</span>
+    <div class="neo-theme-btns">
+        <button type="button" class="neo-theme-btn" data-appearance-set="neo">
+            <span class="neo-theme-dot"></span>粗野派
+        </button>
+        <button type="button" class="neo-theme-btn" data-appearance-set="notion">
+            <span class="neo-theme-dot"></span>笔记
+        </button>
+    </div>
+</div>
 </aside>

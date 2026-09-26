@@ -69,7 +69,7 @@
    2. 纸张底面
    --------------------------------------------------------------------------- */
 
-body.neo {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) {
     margin: 0;
     /* 给固定侧边栏让位。改这里不影响侧边栏本身（它读同一个 --neo-rail）。 */
     padding: 0 0 0 var(--neo-rail);
@@ -87,12 +87,12 @@ body.neo {
     -webkit-font-smoothing: antialiased;
 }
 
-body.neo ::selection {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) ::selection {
     background: var(--neo-accent);
     color: var(--neo-ink);
 }
 
-body.neo *:focus-visible {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) *:focus-visible {
     outline: 3px solid var(--neo-accent);
     outline-offset: 2px;
 }
@@ -115,14 +115,14 @@ body.neo *:focus-visible {
    做栅格居中，那是 class（Bootstrap 的 margin-left 百分比 + 负 margin），
    一旦在这里归零 margin，那些页面会立刻塌掉。
    需要额外收紧外边距的页面，用页面自己的 .neo-page-body 控制（见第 5 节）。 */
-body.neo .neo-pad-fix {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-pad-fix {
     position: static !important;
     top: auto !important;
     right: auto !important;
     padding: 0 !important;
 }
 
-body.neo .neo-pad-fix.neo-fill {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-pad-fix.neo-fill {
     width: auto !important;
     max-width: 100% !important;
     margin-left: 0 !important;
@@ -131,17 +131,17 @@ body.neo .neo-pad-fix.neo-fill {
 }
 
 /* 面板页脚（admin_rag / reader_rag 用到） */
-body.neo .panel-footer {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .panel-footer {
     border-top: var(--neo-line);
     border-radius: 0;
     background: var(--neo-paper);
 }
 
-body.neo .panel-primary {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .panel-primary {
     border-color: var(--neo-ink);
 }
 
-body.neo .panel-primary > .panel-heading {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .panel-primary > .panel-heading {
     border-bottom: var(--neo-line);
     background: linear-gradient(100deg,
                 var(--neo-teal) 0 64%,
@@ -149,7 +149,7 @@ body.neo .panel-primary > .panel-heading {
                 var(--neo-coral) 83% 100%);
 }
 
-body.neo .panel-primary > .panel-heading .panel-title {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .panel-primary > .panel-heading .panel-title {
     color: var(--neo-ink);
 }
 
@@ -373,14 +373,14 @@ body.neo .panel-primary > .panel-heading .panel-title {
    --------------------------------------------------------------------------- */
 
 /* 4.1 面板 —— 卡片的默认形态 */
-body.neo .panel {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .panel {
     border: var(--neo-line);
     border-radius: 2px;
     background: var(--neo-sheet);
     box-shadow: var(--neo-hard-shadow-sm);
 }
 
-body.neo .panel-default > .panel-heading {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .panel-default > .panel-heading {
     padding: 12px 16px;
     border: 0;
     border-bottom: var(--neo-line);
@@ -393,24 +393,24 @@ body.neo .panel-default > .panel-heading {
     color: var(--neo-ink);
 }
 
-body.neo .panel-title {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .panel-title {
     color: var(--neo-ink);
     font-size: 15px;
     font-weight: 820;
     letter-spacing: -.03em;
 }
 
-body.neo .panel-body {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .panel-body {
     background: var(--neo-sheet);
 }
 
 /* 4.2 表格 */
-body.neo .table {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .table {
     margin-bottom: 0;
     color: var(--neo-ink);
 }
 
-body.neo .table > thead > tr > th {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .table > thead > tr > th {
     padding: 11px 12px;
     border-bottom: var(--neo-line-heavy);
     background: var(--neo-paper-deep);
@@ -421,23 +421,23 @@ body.neo .table > thead > tr > th {
     white-space: nowrap;
 }
 
-body.neo .table > tbody > tr > td {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .table > tbody > tr > td {
     padding: 11px 12px;
     border-top: 0;
     border-bottom: 1px solid color-mix(in srgb, var(--neo-ink) 34%, transparent);
     vertical-align: middle;
 }
 
-body.neo .table > tbody > tr:hover > td {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .table > tbody > tr:hover > td {
     background: color-mix(in srgb, var(--neo-sun) 20%, var(--neo-sheet));
 }
 
-body.neo .table-hover > tbody > tr:hover {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .table-hover > tbody > tr:hover {
     background: transparent;
 }
 
 /* 4.3 按钮 —— 机械反馈的核心 */
-body.neo .btn {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn {
     border: var(--neo-line);
     border-radius: 2px;
     background-image: none;
@@ -450,8 +450,8 @@ body.neo .btn {
                 background-color var(--neo-motion) ease;
 }
 
-body.neo .btn:hover,
-body.neo .btn:focus {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn:hover,
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn:focus {
     border-color: var(--neo-ink);
     background-image: none;
     color: var(--neo-ink);
@@ -459,62 +459,62 @@ body.neo .btn:focus {
     box-shadow: 4px 4px 0 var(--neo-shadow);
 }
 
-body.neo .btn:active,
-body.neo .btn.active {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn:active,
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn.active {
     background-image: none;
     transform: translate(2px, 2px);
     box-shadow: 0 0 0 var(--neo-shadow);
 }
 
-body.neo .btn:focus {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn:focus {
     outline: 3px solid var(--neo-accent);
     outline-offset: 2px;
 }
 
 /* 把 Bootstrap 的语义色全部映射到油墨色板，并强制黑字（印刷风格不用白字） */
-body.neo .btn-default,
-body.neo .btn-primary,
-body.neo .btn-success,
-body.neo .btn-info,
-body.neo .btn-warning,
-body.neo .btn-danger {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn-default,
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn-primary,
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn-success,
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn-info,
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn-warning,
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn-danger {
     color: var(--neo-ink);
     text-shadow: none;
 }
 
-body.neo .btn-default { background: var(--neo-sheet); }
-body.neo .btn-primary { background: var(--neo-coral); }
-body.neo .btn-success { background: var(--neo-leaf); }
-body.neo .btn-info    { background: var(--neo-blue); }
-body.neo .btn-warning { background: var(--neo-sun); }
-body.neo .btn-danger  { background: var(--neo-accent-deep); color: var(--neo-sheet-strong); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn-default { background: var(--neo-sheet); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn-primary { background: var(--neo-coral); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn-success { background: var(--neo-leaf); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn-info    { background: var(--neo-blue); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn-warning { background: var(--neo-sun); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn-danger  { background: var(--neo-accent-deep); color: var(--neo-sheet-strong); }
 
-body.neo .btn-default:hover,
-body.neo .btn-default:focus { background: var(--neo-paper-deep); }
-body.neo .btn-primary:hover,
-body.neo .btn-primary:focus { background: color-mix(in srgb, var(--neo-coral) 76%, var(--neo-sheet)); }
-body.neo .btn-success:hover,
-body.neo .btn-success:focus { background: color-mix(in srgb, var(--neo-leaf) 76%, var(--neo-sheet)); }
-body.neo .btn-info:hover,
-body.neo .btn-info:focus    { background: color-mix(in srgb, var(--neo-blue) 76%, var(--neo-sheet)); }
-body.neo .btn-danger:hover,
-body.neo .btn-danger:focus  { background: var(--neo-accent-deep); color: var(--neo-sheet-strong); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn-default:hover,
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn-default:focus { background: var(--neo-paper-deep); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn-primary:hover,
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn-primary:focus { background: color-mix(in srgb, var(--neo-coral) 76%, var(--neo-sheet)); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn-success:hover,
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn-success:focus { background: color-mix(in srgb, var(--neo-leaf) 76%, var(--neo-sheet)); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn-info:hover,
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn-info:focus    { background: color-mix(in srgb, var(--neo-blue) 76%, var(--neo-sheet)); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn-danger:hover,
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn-danger:focus  { background: var(--neo-accent-deep); color: var(--neo-sheet-strong); }
 
-body.neo .btn-xs {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn-xs {
     padding: 3px 9px;
     font-size: 11.5px;
     box-shadow: 2px 2px 0 var(--neo-shadow);
 }
 
-body.neo .btn.disabled,
-body.neo .btn[disabled] {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn.disabled,
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .btn[disabled] {
     opacity: .45;
     box-shadow: none;
     transform: none;
 }
 
 /* 4.4 表单控件 */
-body.neo .form-control {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .form-control {
     height: auto;
     min-height: 38px;
     padding: 7px 11px;
@@ -525,18 +525,18 @@ body.neo .form-control {
     box-shadow: none;
 }
 
-body.neo .form-control:focus {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .form-control:focus {
     border-color: var(--neo-ink);
     box-shadow: none;
     outline: 3px solid var(--neo-accent);
     outline-offset: 1px;
 }
 
-body.neo .form-control::placeholder {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .form-control::placeholder {
     color: var(--neo-ink-faint);
 }
 
-body.neo .input-group-addon {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .input-group-addon {
     border: var(--neo-line);
     border-radius: 2px;
     background: var(--neo-paper-deep);
@@ -544,22 +544,22 @@ body.neo .input-group-addon {
     font-weight: 700;
 }
 
-body.neo label {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) label {
     color: var(--neo-ink);
     font-weight: 700;
 }
 
-body.neo .help-block,
-body.neo .text-muted {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .help-block,
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .text-muted {
     color: var(--neo-ink-faint);
 }
 
-body.neo .text-primary { color: var(--neo-accent-deep) !important; }
-body.neo .text-success { color: var(--neo-leaf) !important; }
-body.neo .text-danger  { color: var(--neo-accent-deep) !important; }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .text-primary { color: var(--neo-accent-deep) !important; }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .text-success { color: var(--neo-leaf) !important; }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .text-danger  { color: var(--neo-accent-deep) !important; }
 
 /* 4.5 提示条 */
-body.neo .alert {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .alert {
     padding: 13px 16px;
     border: var(--neo-line);
     border-left: 9px solid var(--neo-ink);
@@ -569,19 +569,19 @@ body.neo .alert {
     box-shadow: var(--neo-hard-shadow-sm);
 }
 
-body.neo .alert-success { background: color-mix(in srgb, var(--neo-leaf) 24%, var(--neo-sheet)); border-left-color: var(--neo-leaf); }
-body.neo .alert-info    { background: color-mix(in srgb, var(--neo-blue) 24%, var(--neo-sheet)); border-left-color: var(--neo-blue); }
-body.neo .alert-warning { background: color-mix(in srgb, var(--neo-sun) 30%, var(--neo-sheet)); border-left-color: var(--neo-sun); }
-body.neo .alert-danger  { background: color-mix(in srgb, var(--neo-coral) 26%, var(--neo-sheet)); border-left-color: var(--neo-coral); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .alert-success { background: color-mix(in srgb, var(--neo-leaf) 24%, var(--neo-sheet)); border-left-color: var(--neo-leaf); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .alert-info    { background: color-mix(in srgb, var(--neo-blue) 24%, var(--neo-sheet)); border-left-color: var(--neo-blue); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .alert-warning { background: color-mix(in srgb, var(--neo-sun) 30%, var(--neo-sheet)); border-left-color: var(--neo-sun); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .alert-danger  { background: color-mix(in srgb, var(--neo-coral) 26%, var(--neo-sheet)); border-left-color: var(--neo-coral); }
 
-body.neo .close {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .close {
     color: var(--neo-ink);
     opacity: .8;
     text-shadow: none;
 }
 
 /* 4.6 徽章与标签 */
-body.neo .badge {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .badge {
     min-width: 22px;
     padding: 3px 7px;
     border: 1.5px solid var(--neo-ink);
@@ -591,7 +591,7 @@ body.neo .badge {
     font: 750 10px/1.4 var(--neo-font-mono);
 }
 
-body.neo .label {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .label {
     padding: 4px 8px;
     border: 1.5px solid var(--neo-ink);
     border-radius: 1px;
@@ -600,22 +600,22 @@ body.neo .label {
     letter-spacing: .04em;
 }
 
-body.neo .label-default { background: var(--neo-paper-deep); }
-body.neo .label-primary { background: var(--neo-coral); }
-body.neo .label-success { background: var(--neo-leaf); }
-body.neo .label-info    { background: var(--neo-blue); }
-body.neo .label-warning { background: var(--neo-sun); }
-body.neo .label-danger  { background: var(--neo-accent-deep); color: var(--neo-sheet-strong); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .label-default { background: var(--neo-paper-deep); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .label-primary { background: var(--neo-coral); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .label-success { background: var(--neo-leaf); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .label-info    { background: var(--neo-blue); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .label-warning { background: var(--neo-sun); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .label-danger  { background: var(--neo-accent-deep); color: var(--neo-sheet-strong); }
 
 /* 4.7 模态框 */
-body.neo .modal-content {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .modal-content {
     border: var(--neo-line-heavy);
     border-radius: 3px;
     background: var(--neo-sheet-strong);
     box-shadow: 9px 9px 0 var(--neo-shadow);
 }
 
-body.neo .modal-header {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .modal-header {
     padding: 16px 20px;
     border-bottom: var(--neo-line-heavy);
     background: linear-gradient(100deg,
@@ -624,28 +624,28 @@ body.neo .modal-header {
                 var(--neo-teal) 84% 100%);
 }
 
-body.neo .modal-title {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .modal-title {
     color: var(--neo-ink);
     font-weight: 850;
     letter-spacing: -.03em;
 }
 
-body.neo .modal-body {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .modal-body {
     color: var(--neo-ink);
     font-size: 14px;
 }
 
-body.neo .modal-footer {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .modal-footer {
     border-top: var(--neo-line);
     background: var(--neo-paper);
 }
 
-body.neo .modal-backdrop.in {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .modal-backdrop.in {
     opacity: .55;
 }
 
 /* 4.8 下拉菜单 */
-body.neo .dropdown-menu {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .dropdown-menu {
     border: var(--neo-line-heavy);
     border-radius: 2px;
     background: var(--neo-sheet-strong);
@@ -653,28 +653,28 @@ body.neo .dropdown-menu {
     padding: 5px;
 }
 
-body.neo .dropdown-menu > li > a {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .dropdown-menu > li > a {
     padding: 8px 12px;
     border-radius: 1px;
     color: var(--neo-ink);
     font-weight: 650;
 }
 
-body.neo .dropdown-menu > li > a:hover,
-body.neo .dropdown-menu > li > a:focus {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .dropdown-menu > li > a:hover,
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .dropdown-menu > li > a:focus {
     background: var(--neo-accent-soft);
     color: var(--neo-ink);
 }
 
-body.neo .dropdown-menu .divider {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .dropdown-menu .divider {
     margin: 5px 0;
     background: var(--neo-ink);
     opacity: .22;
 }
 
 /* 4.9 分页 */
-body.neo .pagination > li > a,
-body.neo .pagination > li > span {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .pagination > li > a,
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .pagination > li > span {
     border: var(--neo-line);
     border-radius: 2px !important;
     margin: 0 3px;
@@ -684,14 +684,14 @@ body.neo .pagination > li > span {
     box-shadow: 2px 2px 0 var(--neo-shadow);
 }
 
-body.neo .pagination > .active > a,
-body.neo .pagination > .active > span {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .pagination > .active > a,
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .pagination > .active > span {
     border-color: var(--neo-ink);
     background: var(--neo-coral);
     color: var(--neo-ink);
 }
 
-body.neo .pagination > li > a:hover {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .pagination > li > a:hover {
     background: var(--neo-paper-deep);
     transform: translate(-1px, -1px);
     box-shadow: 3px 3px 0 var(--neo-shadow);
@@ -702,14 +702,14 @@ body.neo .pagination > li > a:hover {
    --------------------------------------------------------------------------- */
 
 /* 页头：标题 + 副标题 + 右侧"印刷色块"戳记 */
-body.neo .neo-page-head {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-page-head {
     position: relative;
     margin: 0 0 26px;
     padding: 0 0 16px;
     border-bottom: var(--neo-line-heavy);
 }
 
-body.neo .neo-eyebrow {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-eyebrow {
     display: inline-block;
     margin-bottom: 9px;
     padding: 4px 8px;
@@ -721,8 +721,8 @@ body.neo .neo-eyebrow {
     text-transform: uppercase;
 }
 
-body.neo .neo-page-head h1,
-body.neo .neo-page-head h2 {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-page-head h1,
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-page-head h2 {
     margin: 0;
     color: var(--neo-ink);
     font-size: clamp(26px, 2.6vw, 38px);
@@ -731,7 +731,7 @@ body.neo .neo-page-head h2 {
     line-height: 1.05;
 }
 
-body.neo .neo-page-head p {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-page-head p {
     max-width: 64ch;
     margin: 8px 0 0;
     color: var(--neo-ink-soft);
@@ -739,7 +739,7 @@ body.neo .neo-page-head p {
 }
 
 /* 统计条：多色印刷最集中的地方 */
-body.neo .neo-strip {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-strip {
     display: flex;
     flex-wrap: wrap;
     gap: 0;
@@ -751,22 +751,22 @@ body.neo .neo-strip {
     overflow: hidden;
 }
 
-body.neo .neo-strip > div {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-strip > div {
     flex: 1 1 150px;
     padding: 15px 18px;
     border-right: var(--neo-line);
 }
 
-body.neo .neo-strip > div:last-child {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-strip > div:last-child {
     border-right: 0;
 }
 
-body.neo .neo-strip > div:nth-child(1) { background: color-mix(in srgb, var(--neo-coral) 30%, var(--neo-sheet)); }
-body.neo .neo-strip > div:nth-child(2) { background: color-mix(in srgb, var(--neo-teal) 30%, var(--neo-sheet)); }
-body.neo .neo-strip > div:nth-child(3) { background: color-mix(in srgb, var(--neo-sun) 34%, var(--neo-sheet)); }
-body.neo .neo-strip > div:nth-child(4) { background: color-mix(in srgb, var(--neo-rose) 28%, var(--neo-sheet)); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-strip > div:nth-child(1) { background: color-mix(in srgb, var(--neo-coral) 30%, var(--neo-sheet)); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-strip > div:nth-child(2) { background: color-mix(in srgb, var(--neo-teal) 30%, var(--neo-sheet)); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-strip > div:nth-child(3) { background: color-mix(in srgb, var(--neo-sun) 34%, var(--neo-sheet)); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-strip > div:nth-child(4) { background: color-mix(in srgb, var(--neo-rose) 28%, var(--neo-sheet)); }
 
-body.neo .neo-strip span {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-strip span {
     display: block;
     color: var(--neo-ink-soft);
     font: 750 9px/1 var(--neo-font-mono);
@@ -774,7 +774,7 @@ body.neo .neo-strip span {
     text-transform: uppercase;
 }
 
-body.neo .neo-strip strong {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-strip strong {
     display: block;
     margin-top: 6px;
     color: var(--neo-ink);
@@ -784,7 +784,7 @@ body.neo .neo-strip strong {
 }
 
 /* 通用卡片网格 */
-body.neo .neo-section-title {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-section-title {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -797,12 +797,12 @@ body.neo .neo-section-title {
     letter-spacing: -.035em;
 }
 
-body.neo .neo-section-title:first-child {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-section-title:first-child {
     margin-top: 0;
 }
 
 /* 标题前的小色块，四色循环 —— 与侧边栏、卡片同一套印刷语言 */
-body.neo .neo-section-title::before {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-section-title::before {
     content: "";
     width: 10px;
     height: 10px;
@@ -811,16 +811,16 @@ body.neo .neo-section-title::before {
     background: var(--neo-coral);
 }
 
-body.neo .neo-section-title:nth-of-type(3n+2)::before { background: var(--neo-teal); }
-body.neo .neo-section-title:nth-of-type(3n+3)::before { background: var(--neo-sun); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-section-title:nth-of-type(3n+2)::before { background: var(--neo-teal); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-section-title:nth-of-type(3n+3)::before { background: var(--neo-sun); }
 
-body.neo .neo-grid {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
     gap: 18px;
 }
 
-body.neo .neo-card {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-card {
     display: block;
     padding: 18px;
     border: var(--neo-line);
@@ -834,33 +834,33 @@ body.neo .neo-card {
                 background-color var(--neo-motion) ease;
 }
 
-body.neo .neo-card:hover,
-body.neo .neo-card:focus {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-card:hover,
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-card:focus {
     color: var(--neo-ink);
     text-decoration: none;
     transform: translate(-3px, -3px);
     box-shadow: 6px 6px 0 var(--neo-shadow);
 }
 
-body.neo .neo-card:active {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-card:active {
     transform: translate(1px, 1px);
     box-shadow: 0 0 0 var(--neo-shadow);
 }
 
-body.neo .neo-card h3 {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-card h3 {
     margin: 0 0 8px;
     font-size: 17px;
     font-weight: 820;
     letter-spacing: -.035em;
 }
 
-body.neo .neo-card p {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-card p {
     margin: 0;
     color: var(--neo-ink-soft);
     font-size: 13px;
 }
 
-body.neo .neo-card .neo-card-mark {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-card .neo-card-mark {
     width: 34px;
     height: 34px;
     margin-bottom: 12px;
@@ -868,9 +868,9 @@ body.neo .neo-card .neo-card-mark {
     background: var(--neo-coral);
 }
 
-body.neo .neo-card:nth-child(4n+2) .neo-card-mark { background: var(--neo-teal); }
-body.neo .neo-card:nth-child(4n+3) .neo-card-mark { background: var(--neo-sun); }
-body.neo .neo-card:nth-child(4n+4) .neo-card-mark { background: var(--neo-rose); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-card:nth-child(4n+2) .neo-card-mark { background: var(--neo-teal); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-card:nth-child(4n+3) .neo-card-mark { background: var(--neo-sun); }
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-card:nth-child(4n+4) .neo-card-mark { background: var(--neo-rose); }
 
 /* ---------------------------------------------------------------------------
    5.1 图片主视觉（hero）
@@ -883,7 +883,7 @@ body.neo .neo-card:nth-child(4n+4) .neo-card-mark { background: var(--neo-rose);
    同时给下半部加一道更重的底，保证正文始终有对比度。
    --------------------------------------------------------------------------- */
 
-body.neo .neo-hero {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-hero {
     position: relative;
     margin-bottom: 26px;
     border: var(--neo-line-heavy);
@@ -896,7 +896,7 @@ body.neo .neo-hero {
     overflow: hidden;
 }
 
-body.neo .neo-hero::after {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-hero::after {
     /* 遮罩：斜向主渐变 + 底部加重，保证任意位置的文字都有对比 */
     content: "";
     position: absolute;
@@ -911,20 +911,20 @@ body.neo .neo-hero::after {
             transparent 58%);
 }
 
-body.neo .neo-hero-inner {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-hero-inner {
     position: relative;
     z-index: 1;
     max-width: 760px;
     padding: 62px 40px 54px;
 }
 
-body.neo .neo-hero .neo-eyebrow {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-hero .neo-eyebrow {
     border-color: var(--neo-ink);
     background: var(--neo-sun);
     color: var(--neo-ink);
 }
 
-body.neo .neo-hero h1 {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-hero h1 {
     margin: 0;
     color: #fffdf8;
     font-size: clamp(30px, 3.6vw, 52px);
@@ -934,7 +934,7 @@ body.neo .neo-hero h1 {
     text-shadow: 3px 3px 0 color-mix(in srgb, var(--neo-ink) 88%, transparent);
 }
 
-body.neo .neo-hero p {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-hero p {
     max-width: 54ch;
     margin: 14px 0 0;
     color: #f4efe4;
@@ -943,19 +943,19 @@ body.neo .neo-hero p {
     text-shadow: 2px 2px 0 color-mix(in srgb, var(--neo-ink) 72%, transparent);
 }
 
-body.neo .neo-hero-actions {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-hero-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
     margin-top: 24px;
 }
 
-body.neo .neo-hero-actions .btn {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-hero-actions .btn {
     box-shadow: 3px 3px 0 var(--neo-ink);
 }
 
 /* 首页的统计条压在主视觉下沿，像贴在照片上的一条印刷色带 */
-body.neo .neo-strip.neo-strip-raised {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-strip.neo-strip-raised {
     margin-top: -46px;
     margin-bottom: 30px;
     position: relative;
@@ -965,11 +965,11 @@ body.neo .neo-strip.neo-strip-raised {
 }
 
 @media (max-width: 767px) {
-    body.neo .neo-hero-inner {
+    :is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-hero-inner {
         padding: 40px 20px 34px;
     }
 
-    body.neo .neo-strip.neo-strip-raised {
+    :is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-strip.neo-strip-raised {
         margin: -22px 0 24px;
     }
 }
@@ -986,25 +986,25 @@ body.neo .neo-strip.neo-strip-raised {
    侧边栏折叠、窗口变矮时都不会把搜索框挤出去。
    --------------------------------------------------------------------------- */
 
-body.neo .neo-search-stage {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-search-stage {
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
 }
 
 /* 空白态：占满可视区并居中。减去顶部/底部留白，避免出现滚动条。 */
-body.neo.neo-query-empty .neo-search-stage {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo).neo-query-empty .neo-search-stage {
     min-height: calc(100vh - 190px);
     justify-content: center;
     align-items: center;
 }
 
-body.neo .neo-search-wrap {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-search-wrap {
     width: 100%;
     max-width: 620px;
 }
 
-body.neo.neo-query-empty .neo-search-wrap {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo).neo-query-empty .neo-search-wrap {
     padding: 30px 26px;
     border: var(--neo-line-heavy);
     border-radius: 3px;
@@ -1013,18 +1013,18 @@ body.neo.neo-query-empty .neo-search-wrap {
 }
 
 /* 上方态：不要边框和底色，避免和下方结果面板叠成"两层卡片" */
-body.neo.neo-query-top .neo-search-wrap {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo).neo-query-top .neo-search-wrap {
     max-width: 760px;
     margin-bottom: 22px;
 }
 
 /* 上方态需要一点上边距：搜索框紧贴视口顶边会显得像被裁掉了。
    这一段刻意做成"上方态专属" —— 空白态由 flex 居中，两者的间距需求不同。 */
-body.neo.neo-query-top .neo-search-stage {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo).neo-query-top .neo-search-stage {
     padding-top: 30px;
 }
 
-body.neo .neo-search-title {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-search-title {
     margin: 0 0 6px;
     color: var(--neo-ink);
     font-size: clamp(22px, 2.2vw, 30px);
@@ -1032,41 +1032,41 @@ body.neo .neo-search-title {
     letter-spacing: -.05em;
 }
 
-body.neo .neo-search-hint {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-search-hint {
     margin: 0 0 16px;
     color: var(--neo-ink-soft);
     font-size: 13px;
 }
 
 /* 搜索输入组：让输入框吃掉整行宽度，按钮保持自己的宽度 */
-body.neo .neo-search-wrap .input-group {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-search-wrap .input-group {
     display: flex;
     width: 100%;
 }
 
-body.neo .neo-search-wrap .input-group .form-control {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-search-wrap .input-group .form-control {
     flex: 1 1 auto;
     width: auto;
 }
 
-body.neo .neo-search-wrap .input-group-btn {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-search-wrap .input-group-btn {
     flex: 0 0 auto;
     width: auto;
     white-space: nowrap;
 }
 
-body.neo .neo-search-wrap .input-group-btn .btn {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-search-wrap .input-group-btn .btn {
     height: 100%;
 }
 
 /* 查询历史：小色块，点一下重搜 */
-body.neo .neo-history {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-history {
     margin-top: 18px;
     padding-top: 14px;
     border-top: var(--neo-line);
 }
 
-body.neo .neo-history-label {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-history-label {
     display: block;
     margin-bottom: 9px;
     color: var(--neo-ink-faint);
@@ -1075,18 +1075,18 @@ body.neo .neo-history-label {
     text-transform: uppercase;
 }
 
-body.neo .neo-history-items {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-history-items {
     display: flex;
     flex-wrap: wrap;
     gap: 7px;
 }
 
-body.neo .neo-history-form {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-history-form {
     display: inline-block;
     margin: 0;
 }
 
-body.neo .neo-chip {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-chip {
     padding: 5px 11px;
     border: var(--neo-line);
     border-radius: 2px;
@@ -1100,20 +1100,20 @@ body.neo .neo-chip {
                 background-color var(--neo-motion) ease;
 }
 
-body.neo .neo-chip:hover {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-chip:hover {
     background: color-mix(in srgb, var(--neo-teal) 30%, var(--neo-sheet));
     transform: translate(-2px, -2px);
     box-shadow: 4px 4px 0 var(--neo-shadow);
 }
 
-body.neo .neo-chip:active {
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-chip:active {
     transform: translate(1px, 1px);
     box-shadow: 0 0 0 var(--neo-shadow);
 }
 
 /* 窄屏：居中态不再撑满高度，避免小屏上搜索框飘在半空 */
 @media (max-width: 900px) {
-    body.neo.neo-query-empty .neo-search-stage {
+    :is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo).neo-query-empty .neo-search-stage {
         min-height: auto;
         padding: 26px 0 10px;
     }
@@ -1129,7 +1129,7 @@ body.neo .neo-chip:active {
         --neo-rail: 0px;
     }
 
-    body.neo {
+    :is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) {
         padding-left: 0;
     }
 
@@ -1199,16 +1199,160 @@ body.neo .neo-chip:active {
         max-width: 190px;
     }
 
-    body.neo .neo-content {
+    :is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-content {
         padding: 20px 16px 60px;
     }
 }
 
+/* ---------------------------------------------------------------------------
+   5.3 界面风格切换控件（侧栏最底部，退出登录之下）
+   ---------------------------------------------------------------------------
+   两个按钮各带一个色点，用"粗野派 = 硬边框色块 / 笔记 = 细线白点"
+   暗示各自观感。当前风格那个会自动拿到 is-current 类。
+   Notion 主题下这套控件由 notion-note.css 改写成另一副样子。
+   --------------------------------------------------------------------------- */
+
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-theme {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: var(--neo-line-heavy);
+}
+
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-theme-btns {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-theme-btn {
+    flex: 1 1 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 0 6px;
+    border: var(--neo-line);
+    border-radius: 2px;
+    background: var(--neo-sheet);
+    box-shadow: 2px 2px 0 var(--neo-shadow);
+    color: var(--neo-ink);
+    font-family: var(--neo-font-ui);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform var(--neo-motion) var(--neo-ease),
+                box-shadow var(--neo-motion) var(--neo-ease),
+                background-color var(--neo-motion) ease;
+}
+
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-theme-btn:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 var(--neo-shadow);
+}
+
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-theme-btn:active {
+    transform: translate(1px, 1px);
+    box-shadow: 0 0 0 var(--neo-shadow);
+}
+
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-theme-btn.is-current {
+    background: var(--neo-sun);
+    box-shadow: 3px 3px 0 var(--neo-shadow);
+}
+
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-theme-dot {
+    width: 9px;
+    height: 9px;
+    flex: 0 0 auto;
+    border: 2px solid var(--neo-ink);
+    background: var(--neo-coral);
+}
+
+:is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-theme-btn[data-appearance-set="notion"] .neo-theme-dot {
+    background: #ffffff;
+}
+
+/* 窄屏下侧栏变成横条，风格控件随之改为靠右的单行 */
+@media (max-width: 900px) {
+    :is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-theme {
+        margin: 0;
+        padding: 0;
+        border-top: 0;
+    }
+
+    :is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-theme .neo-group-label {
+        display: none;
+    }
+
+    :is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-theme-btns {
+        margin-top: 0;
+    }
+
+    :is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) .neo-theme-btn {
+        min-height: 28px;
+        padding: 0 9px;
+        font-size: 11.5px;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
-    body.neo *,
-    body.neo *::before,
-    body.neo *::after {
+    :is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) *,
+    :is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) *::before,
+    :is(body.neo[data-appearance="neo"], html[data-appearance="neo"] body.neo) *::after {
         animation-duration: .001ms !important;
         transition-duration: .001ms !important;
     }
 }
+
+
+/* ===========================================================================
+   7. 两种风格共享的结构规则
+   ---------------------------------------------------------------------------
+   这里只放**与观感无关、两个风格都必须具备**的布局属性。
+
+   为什么单独抽这一节而不是把 neo 规则整块复制一份给 Notion：
+     复制整块会把边框、投影、色板这些观感属性一并带过去，
+     结果是 Notion 的值反过来覆盖 Neo 自己的规则 —— 切回粗野派时
+     表格会变成细线浅色按钮，属于实实在在的回归。
+     所以这里严格只写「布局」，观感差异一律由 notion-note.css 负责。
+
+   为什么选择器用 body.neo 而不是带 data-appearance：
+     这正是本节的目的 —— 两类风格都要生效，因此不加风格限定。
+     风格属性挂在 <html> 上（见 appearance.js），
+     所以若写成 body.neo[data-appearance=...] 反而一条都匹配不到。
+   =========================================================================== */
+
+/* 主视觉：背景图来自页面内联的 --hero-img，尺寸与裁切方式与风格无关。
+   注：neo 规则里也有这一条，此处再声明是为了让去掉风格属性后依然成立，
+   同时为未来新增主题留一个稳定的结构基线。 */
+body.neo .neo-hero {
+    position: relative;
+    overflow: hidden;
+    background-image: var(--hero-img);
+    background-size: cover;
+    background-position: center 42%;
+    background-repeat: no-repeat;
+}
+
+/* 检索表单：输入框吃满剩余宽度、按钮保持自身宽度 */
+body.neo .neo-search-wrap .input-group {
+    display: flex;
+    width: 100%;
+}
+
+body.neo .neo-search-wrap .input-group .form-control {
+    flex: 1 1 auto;
+    width: auto;
+}
+
+body.neo .neo-search-wrap .input-group-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+/* 徽章：保证最小宽度，数字标签不会挤成一条 */
+body.neo .badge { min-width: 22px; }
+
+/* 后台首页正文块收窄，避免在大屏上拉成一整行 */
+body.neo .neo-admin-panel { max-width: 720px; }

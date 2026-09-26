@@ -2,16 +2,17 @@
   管理端智能问答页（spec §7.1）。
   左侧对话区 + 右侧引用区；底部为管理端独有的「重建知识库」按钮与知识库状态行。
 
-  导航栏：Task 7 已把导航抽取为 WEB-INF/jspf/navbar.jspf，本页静态包含它，并用
-  activeMenu="rag" 让自己那一项高亮。片段里「智能问答」紧挨在「密码修改」之前
-  （Ruling L）。
+  导航：本次界面重构已把横向导航改为左侧竖版侧边栏（WEB-INF/jspf/sidebar.jspf），
+  本页静态包含它；侧边栏自行按请求路径判定高亮，本页无需再传 activeMenu。
 --%>
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <html>
 <head>
     <title>智能问答</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" href="css/bootstrap.min.css">
+    <link rel="stylesheet" href="css/neo-brutalism.css">
     <script src="js/jquery-3.2.1.js"></script>
     <script src="js/bootstrap.min.js" ></script>
     <style>
@@ -43,8 +44,8 @@
         }
     </style>
 </head>
-<body>
-<%-- 导航栏（Task 7 抽取为共享片段，含「智能问答」入口） --%><c:set var="activeMenu" value="rag"/><%@ include file="/WEB-INF/jspf/navbar.jspf" %>
+<body class="neo">
+<%-- 导航栏（Task 7 抽取为共享片段，含「智能问答」入口） --%><c:set var="activeMenu" value="rag"/><%@ include file="/WEB-INF/jspf/sidebar.jspf" %>
 
 <div id="ragMain">
     <div class="row">

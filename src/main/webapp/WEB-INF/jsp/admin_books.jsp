@@ -10,7 +10,9 @@
 <html>
 <head>
     <title>全部图书信息</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" href="css/bootstrap.min.css">
+    <link rel="stylesheet" href="css/neo-brutalism.css">
     <script src="js/jquery-3.2.1.js"></script>
     <script src="js/bootstrap.min.js" ></script>
     <style>
@@ -19,12 +21,12 @@
         }
     </style>
 </head>
-<body>
+<body class="neo">
 
-<%-- 导航栏（Task 7 抽取为共享片段，含「智能问答」入口） --%><%@ include file="/WEB-INF/jspf/navbar.jspf" %>
+<%-- 导航栏（Task 7 抽取为共享片段，含「智能问答」入口） --%><%@ include file="/WEB-INF/jspf/sidebar.jspf" %>
 
 
-<div style="padding: 70px 550px 10px">
+<div class="neo-pad-fix">
     <form   method="post" action="querybook.html" class="form-inline"  id="searchform">
         <div class="input-group">
            <input type="text" placeholder="输入图书名" class="form-control" id="search" name="searchWord" class="form-control">
@@ -46,7 +48,7 @@
         })
     </script>
 </div>
-<div style="position: relative;top: 10%">
+<div class="neo-pad-fix">
 <c:if test="${!empty succ}">
     <div class="alert alert-success alert-dismissable">
         <button type="button" class="close" data-dismiss="alert"
@@ -66,7 +68,7 @@
     </div>
 </c:if>
 </div>
-<div class="panel panel-default" style="width: 90%;margin-left: 5%">
+<div class="panel panel-default neo-pad-fix neo-fill">
     <div class="panel-heading" style="background-color: #fff">
         <h3 class="panel-title">
             全部图书

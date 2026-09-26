@@ -1,0 +1,1214 @@
+/* ===========================================================================
+   neo-brutalism.css —— 全站界面皮肤
+   ---------------------------------------------------------------------------
+   风格参考：D:\Myprogram\MyApp\src\neo.css（Editorial Neo-Brutalism）
+
+   核心视觉语言（四条，缺一不可）：
+     1. 多色印刷 —— 一组固定油墨色（coral/sun/rose/teal/ochre/leaf/orange/blue），
+        按语义或按序号循环分配，页面像四色印刷品而不是单色 UI；
+     2. 硬边框   —— 2px / 3px 实心黑边，圆角几乎为 0（1–3px）；
+     3. 机械反馈 —— 硬投影无模糊（Npx Npx 0 #ink）。悬停时元素向左上位移、
+        投影变大（像被抬起）；按下时位移到右下、投影归零（像被压进纸面）。
+        这套"位移 + 投影反向"是 Neo-Brutalism 的手感来源，不是装饰；
+     4. 纸张底纹 —— 米白纸面 + 极淡网格，模拟印刷网点。
+
+   本文件**只做覆盖，不改任何页面结构**：全部选择器都带 .neo 前缀或针对
+   Bootstrap 3 既有类，因此不会影响未接入的页面（如 404.jsp、index.jsp）。
+   =========================================================================== */
+
+/* ---------------------------------------------------------------------------
+   1. 设计令牌
+   --------------------------------------------------------------------------- */
+
+:root {
+    /* 纸与墨 */
+    --neo-paper:        #f2ede3;
+    --neo-paper-deep:   #dfd6c7;
+    --neo-sheet:        #fffaf0;
+    --neo-sheet-strong: #fffdf8;
+    --neo-ink:          #20221f;
+    --neo-ink-soft:     #555951;
+    --neo-ink-faint:    #75796f;
+
+    /* 油墨色板：多色印刷的来源 */
+    --neo-coral:  #d75d42;
+    --neo-sun:    #d3a13f;
+    --neo-rose:   #c96f82;
+    --neo-teal:   #568f88;
+    --neo-ochre:  #b98542;
+    --neo-leaf:   #71945f;
+    --neo-orange: #cc7943;
+    --neo-blue:   #687fa3;
+    --neo-stone:  #82766a;
+
+    --neo-accent:      var(--neo-coral);
+    --neo-accent-deep: #ad422e;
+    --neo-accent-soft: #f2c2b5;
+
+    /* 硬边与硬投影 */
+    --neo-line:       2px solid var(--neo-ink);
+    --neo-line-heavy: 3px solid var(--neo-ink);
+    --neo-shadow:         var(--neo-ink);
+    --neo-hard-shadow:    5px 5px 0 var(--neo-shadow);
+    --neo-hard-shadow-sm: 3px 3px 0 var(--neo-shadow);
+
+    /* 排版 */
+    --neo-font-ui:   "Geist", "Avenir Next", Avenir, "PingFang SC",
+                     "Microsoft YaHei", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+    --neo-font-mono: "Geist Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+
+    /* 动效：机械反馈的时长，短促、无回弹 */
+    --neo-motion: 160ms;
+    --neo-ease:   cubic-bezier(.16, 1, .3, 1);
+
+    /* 侧边栏宽度：neo.js 与响应式断点共用同一个来源 */
+    --neo-rail: 250px;
+}
+
+/* ---------------------------------------------------------------------------
+   2. 纸张底面
+   --------------------------------------------------------------------------- */
+
+body.neo {
+    margin: 0;
+    /* 给固定侧边栏让位。改这里不影响侧边栏本身（它读同一个 --neo-rail）。 */
+    padding: 0 0 0 var(--neo-rail);
+    min-height: 100vh;
+    background-color: var(--neo-paper);
+    /* 印刷网点：两道 1px 网格线，透明到几乎看不见，但去掉页面就"平"了 */
+    background-image:
+        linear-gradient(color-mix(in srgb, var(--neo-ink) 5%, transparent) 1px, transparent 1px),
+        linear-gradient(90deg, color-mix(in srgb, var(--neo-ink) 5%, transparent) 1px, transparent 1px);
+    background-size: 28px 28px;
+    color: var(--neo-ink);
+    font-family: var(--neo-font-ui);
+    font-size: 14px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+}
+
+body.neo ::selection {
+    background: var(--neo-accent);
+    color: var(--neo-ink);
+}
+
+body.neo *:focus-visible {
+    outline: 3px solid var(--neo-accent);
+    outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------------------
+   2.1 中和老页面里的"内联定位黑魔法"
+   ---------------------------------------------------------------------------
+   这批页面（2017 年的写法）用内联 style 硬凑版式，典型的有：
+       padding: 70px 550px 10px      —— 用 550px 左右内边距把表单"挤"到中间
+       position: relative; top: 10%  —— 无意义的偏移
+       width: 90%; margin-left: 5%   —— 手写居中
+   它们按像素假设了"没有侧边栏"的视口，接上侧边栏后会把内容挤到屏幕外。
+   CSS 里带 !important 的声明**优先于内联 style**（内联 style 只赢在没有 !important
+   的普通声明），因此这里能纯靠样式表把它们归零，不必逐个去改 JSP。
+   契约：改版后这些页面一律由 .neo-rail 之后的流式布局接管版式。
+   --------------------------------------------------------------------------- */
+
+/* 只清掉「假定位」和「按像素硬凑的内边距」。
+   刻意**不碰 margin**：本项目的表单页用 `<div class="col-xs-6 col-md-offset-3">`
+   做栅格居中，那是 class（Bootstrap 的 margin-left 百分比 + 负 margin），
+   一旦在这里归零 margin，那些页面会立刻塌掉。
+   需要额外收紧外边距的页面，用页面自己的 .neo-page-body 控制（见第 5 节）。 */
+body.neo .neo-pad-fix {
+    position: static !important;
+    top: auto !important;
+    right: auto !important;
+    padding: 0 !important;
+}
+
+body.neo .neo-pad-fix.neo-fill {
+    width: auto !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    margin-bottom: 18px !important;
+}
+
+/* 面板页脚（admin_rag / reader_rag 用到） */
+body.neo .panel-footer {
+    border-top: var(--neo-line);
+    border-radius: 0;
+    background: var(--neo-paper);
+}
+
+body.neo .panel-primary {
+    border-color: var(--neo-ink);
+}
+
+body.neo .panel-primary > .panel-heading {
+    border-bottom: var(--neo-line);
+    background: linear-gradient(100deg,
+                var(--neo-teal) 0 64%,
+                var(--neo-sun) 64% 83%,
+                var(--neo-coral) 83% 100%);
+}
+
+body.neo .panel-primary > .panel-heading .panel-title {
+    color: var(--neo-ink);
+}
+
+/* ---------------------------------------------------------------------------
+   3. 侧边栏（左侧竖版导航）
+   --------------------------------------------------------------------------- */
+
+.neo-rail {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1040;
+    width: var(--neo-rail);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 20px 16px 16px;
+    border-right: var(--neo-line-heavy);
+    background: var(--neo-paper-deep);
+    font-family: var(--neo-font-ui);
+}
+
+/* 品牌区：色块 + 站名 + 端别标签 */
+.neo-rail .neo-brand {
+    display: block;
+    padding: 0 0 16px;
+    border-bottom: var(--neo-line-heavy);
+    text-decoration: none;
+}
+
+.neo-rail .neo-brand:hover,
+.neo-rail .neo-brand:focus {
+    text-decoration: none;
+}
+
+.neo-rail .neo-brand-mark {
+    display: block;
+    width: 46px;
+    height: 46px;
+    margin-bottom: 10px;
+    border: var(--neo-line);
+    background: var(--neo-coral);
+    box-shadow: var(--neo-hard-shadow-sm);
+    color: var(--neo-ink);
+    font: 800 22px/42px var(--neo-font-ui);
+    text-align: center;
+    letter-spacing: -.05em;
+}
+
+.neo-rail .neo-brand-name {
+    display: block;
+    color: var(--neo-ink);
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -.04em;
+    line-height: 1.2;
+}
+
+.neo-rail .neo-brand-sub {
+    display: block;
+    margin-top: 4px;
+    color: var(--neo-ink-soft);
+    font: 700 9px/1 var(--neo-font-mono);
+    letter-spacing: .16em;
+    text-transform: uppercase;
+}
+
+/* 导航分组标题 */
+.neo-rail .neo-group {
+    margin: 18px 0 0;
+}
+
+.neo-rail .neo-group-label {
+    display: block;
+    margin: 0 0 7px;
+    color: var(--neo-ink-faint);
+    font: 700 9px/1 var(--neo-font-mono);
+    letter-spacing: .17em;
+    text-transform: uppercase;
+}
+
+/* 导航项 —— 机械反馈的主要载体 */
+.neo-rail .neo-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 38px;
+    margin-bottom: 5px;
+    padding: 0 10px;
+    border: 2px solid transparent;
+    border-radius: 2px;
+    color: var(--neo-ink-soft);
+    font-size: 13.5px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: transform var(--neo-motion) var(--neo-ease),
+                box-shadow var(--neo-motion) var(--neo-ease),
+                background-color var(--neo-motion) ease,
+                border-color var(--neo-motion) ease,
+                color var(--neo-motion) ease;
+}
+
+/* 每项一个油墨色，按 nth-child 循环 —— 多色印刷在这里落地 */
+.neo-rail .neo-link:nth-of-type(8n+1) { --link-ink: var(--neo-coral); }
+.neo-rail .neo-link:nth-of-type(8n+2) { --link-ink: var(--neo-teal); }
+.neo-rail .neo-link:nth-of-type(8n+3) { --link-ink: var(--neo-sun); }
+.neo-rail .neo-link:nth-of-type(8n+4) { --link-ink: var(--neo-rose); }
+.neo-rail .neo-link:nth-of-type(8n+5) { --link-ink: var(--neo-blue); }
+.neo-rail .neo-link:nth-of-type(8n+6) { --link-ink: var(--neo-leaf); }
+.neo-rail .neo-link:nth-of-type(8n+7) { --link-ink: var(--neo-ochre); }
+.neo-rail .neo-link:nth-of-type(8n+8) { --link-ink: var(--neo-orange); }
+
+.neo-rail .neo-link:hover,
+.neo-rail .neo-link:focus {
+    border-color: var(--neo-ink);
+    background: color-mix(in srgb, var(--link-ink) 26%, var(--neo-sheet));
+    color: var(--neo-ink);
+    text-decoration: none;
+    /* 抬起：向左上位移，投影变大 */
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 var(--neo-shadow);
+}
+
+.neo-rail .neo-link:active {
+    /* 按下：向右下位移，投影归零 —— 像被压进纸面 */
+    transform: translate(1px, 1px);
+    box-shadow: 0 0 0 var(--neo-shadow);
+}
+
+.neo-rail .neo-link.is-active {
+    border-color: var(--neo-ink);
+    background: var(--link-ink);
+    color: var(--neo-ink);
+    box-shadow: 3px 3px 0 var(--neo-shadow);
+}
+
+/* 激活项右侧的小方块，印刷"套准标记"的味道 */
+.neo-rail .neo-link.is-active::after {
+    content: "";
+    position: absolute;
+    right: 9px;
+    width: 7px;
+    height: 7px;
+    border: 2px solid var(--neo-ink);
+    background: var(--neo-sheet);
+}
+
+/* 侧边栏底部的用户信息与退出 */
+.neo-rail .neo-foot {
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: var(--neo-line-heavy);
+}
+
+.neo-rail .neo-user {
+    display: block;
+    padding: 9px 10px;
+    margin-bottom: 8px;
+    border: var(--neo-line);
+    background: var(--neo-sheet);
+    color: var(--neo-ink);
+    font-size: 12.5px;
+    font-weight: 700;
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.neo-rail .neo-user:hover {
+    background: var(--neo-accent-soft);
+    color: var(--neo-ink);
+    text-decoration: none;
+}
+
+.neo-rail .neo-user small {
+    display: block;
+    margin-top: 2px;
+    color: var(--neo-ink-faint);
+    font: 700 9px/1 var(--neo-font-mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+}
+
+.neo-rail .neo-logout {
+    display: block;
+    min-height: 36px;
+    padding: 0 10px;
+    border: var(--neo-line);
+    border-radius: 2px;
+    background: var(--neo-sheet);
+    box-shadow: 2px 2px 0 var(--neo-shadow);
+    color: var(--neo-ink);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 32px;
+    text-align: center;
+    text-decoration: none;
+    transition: transform var(--neo-motion) var(--neo-ease),
+                box-shadow var(--neo-motion) var(--neo-ease),
+                background-color var(--neo-motion) ease;
+}
+
+.neo-rail .neo-logout:hover {
+    background: var(--neo-coral);
+    color: var(--neo-ink);
+    text-decoration: none;
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 var(--neo-shadow);
+}
+
+.neo-rail .neo-logout:active {
+    transform: translate(1px, 1px);
+    box-shadow: 0 0 0 var(--neo-shadow);
+}
+
+/* ---------------------------------------------------------------------------
+   4. Bootstrap 3 组件皮肤
+   --------------------------------------------------------------------------- */
+
+/* 4.1 面板 —— 卡片的默认形态 */
+body.neo .panel {
+    border: var(--neo-line);
+    border-radius: 2px;
+    background: var(--neo-sheet);
+    box-shadow: var(--neo-hard-shadow-sm);
+}
+
+body.neo .panel-default > .panel-heading {
+    padding: 12px 16px;
+    border: 0;
+    border-bottom: var(--neo-line);
+    border-radius: 0;
+    /* 多色印刷：标题条用一道渐变切成三段色 */
+    background: linear-gradient(100deg,
+                var(--neo-coral) 0 62%,
+                var(--neo-sun) 62% 81%,
+                var(--neo-teal) 81% 100%);
+    color: var(--neo-ink);
+}
+
+body.neo .panel-title {
+    color: var(--neo-ink);
+    font-size: 15px;
+    font-weight: 820;
+    letter-spacing: -.03em;
+}
+
+body.neo .panel-body {
+    background: var(--neo-sheet);
+}
+
+/* 4.2 表格 */
+body.neo .table {
+    margin-bottom: 0;
+    color: var(--neo-ink);
+}
+
+body.neo .table > thead > tr > th {
+    padding: 11px 12px;
+    border-bottom: var(--neo-line-heavy);
+    background: var(--neo-paper-deep);
+    color: var(--neo-ink);
+    font: 800 11px/1.3 var(--neo-font-mono);
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+body.neo .table > tbody > tr > td {
+    padding: 11px 12px;
+    border-top: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--neo-ink) 34%, transparent);
+    vertical-align: middle;
+}
+
+body.neo .table > tbody > tr:hover > td {
+    background: color-mix(in srgb, var(--neo-sun) 20%, var(--neo-sheet));
+}
+
+body.neo .table-hover > tbody > tr:hover {
+    background: transparent;
+}
+
+/* 4.3 按钮 —— 机械反馈的核心 */
+body.neo .btn {
+    border: var(--neo-line);
+    border-radius: 2px;
+    background-image: none;
+    color: var(--neo-ink);
+    font-weight: 760;
+    letter-spacing: -.01em;
+    box-shadow: 2px 2px 0 var(--neo-shadow);
+    transition: transform var(--neo-motion) var(--neo-ease),
+                box-shadow var(--neo-motion) var(--neo-ease),
+                background-color var(--neo-motion) ease;
+}
+
+body.neo .btn:hover,
+body.neo .btn:focus {
+    border-color: var(--neo-ink);
+    background-image: none;
+    color: var(--neo-ink);
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 var(--neo-shadow);
+}
+
+body.neo .btn:active,
+body.neo .btn.active {
+    background-image: none;
+    transform: translate(2px, 2px);
+    box-shadow: 0 0 0 var(--neo-shadow);
+}
+
+body.neo .btn:focus {
+    outline: 3px solid var(--neo-accent);
+    outline-offset: 2px;
+}
+
+/* 把 Bootstrap 的语义色全部映射到油墨色板，并强制黑字（印刷风格不用白字） */
+body.neo .btn-default,
+body.neo .btn-primary,
+body.neo .btn-success,
+body.neo .btn-info,
+body.neo .btn-warning,
+body.neo .btn-danger {
+    color: var(--neo-ink);
+    text-shadow: none;
+}
+
+body.neo .btn-default { background: var(--neo-sheet); }
+body.neo .btn-primary { background: var(--neo-coral); }
+body.neo .btn-success { background: var(--neo-leaf); }
+body.neo .btn-info    { background: var(--neo-blue); }
+body.neo .btn-warning { background: var(--neo-sun); }
+body.neo .btn-danger  { background: var(--neo-accent-deep); color: var(--neo-sheet-strong); }
+
+body.neo .btn-default:hover,
+body.neo .btn-default:focus { background: var(--neo-paper-deep); }
+body.neo .btn-primary:hover,
+body.neo .btn-primary:focus { background: color-mix(in srgb, var(--neo-coral) 76%, var(--neo-sheet)); }
+body.neo .btn-success:hover,
+body.neo .btn-success:focus { background: color-mix(in srgb, var(--neo-leaf) 76%, var(--neo-sheet)); }
+body.neo .btn-info:hover,
+body.neo .btn-info:focus    { background: color-mix(in srgb, var(--neo-blue) 76%, var(--neo-sheet)); }
+body.neo .btn-danger:hover,
+body.neo .btn-danger:focus  { background: var(--neo-accent-deep); color: var(--neo-sheet-strong); }
+
+body.neo .btn-xs {
+    padding: 3px 9px;
+    font-size: 11.5px;
+    box-shadow: 2px 2px 0 var(--neo-shadow);
+}
+
+body.neo .btn.disabled,
+body.neo .btn[disabled] {
+    opacity: .45;
+    box-shadow: none;
+    transform: none;
+}
+
+/* 4.4 表单控件 */
+body.neo .form-control {
+    height: auto;
+    min-height: 38px;
+    padding: 7px 11px;
+    border: var(--neo-line);
+    border-radius: 2px;
+    background: var(--neo-sheet-strong);
+    color: var(--neo-ink);
+    box-shadow: none;
+}
+
+body.neo .form-control:focus {
+    border-color: var(--neo-ink);
+    box-shadow: none;
+    outline: 3px solid var(--neo-accent);
+    outline-offset: 1px;
+}
+
+body.neo .form-control::placeholder {
+    color: var(--neo-ink-faint);
+}
+
+body.neo .input-group-addon {
+    border: var(--neo-line);
+    border-radius: 2px;
+    background: var(--neo-paper-deep);
+    color: var(--neo-ink);
+    font-weight: 700;
+}
+
+body.neo label {
+    color: var(--neo-ink);
+    font-weight: 700;
+}
+
+body.neo .help-block,
+body.neo .text-muted {
+    color: var(--neo-ink-faint);
+}
+
+body.neo .text-primary { color: var(--neo-accent-deep) !important; }
+body.neo .text-success { color: var(--neo-leaf) !important; }
+body.neo .text-danger  { color: var(--neo-accent-deep) !important; }
+
+/* 4.5 提示条 */
+body.neo .alert {
+    padding: 13px 16px;
+    border: var(--neo-line);
+    border-left: 9px solid var(--neo-ink);
+    border-radius: 2px;
+    background: var(--neo-sheet);
+    color: var(--neo-ink);
+    box-shadow: var(--neo-hard-shadow-sm);
+}
+
+body.neo .alert-success { background: color-mix(in srgb, var(--neo-leaf) 24%, var(--neo-sheet)); border-left-color: var(--neo-leaf); }
+body.neo .alert-info    { background: color-mix(in srgb, var(--neo-blue) 24%, var(--neo-sheet)); border-left-color: var(--neo-blue); }
+body.neo .alert-warning { background: color-mix(in srgb, var(--neo-sun) 30%, var(--neo-sheet)); border-left-color: var(--neo-sun); }
+body.neo .alert-danger  { background: color-mix(in srgb, var(--neo-coral) 26%, var(--neo-sheet)); border-left-color: var(--neo-coral); }
+
+body.neo .close {
+    color: var(--neo-ink);
+    opacity: .8;
+    text-shadow: none;
+}
+
+/* 4.6 徽章与标签 */
+body.neo .badge {
+    min-width: 22px;
+    padding: 3px 7px;
+    border: 1.5px solid var(--neo-ink);
+    border-radius: 1px;
+    background: var(--neo-paper-deep);
+    color: var(--neo-ink);
+    font: 750 10px/1.4 var(--neo-font-mono);
+}
+
+body.neo .label {
+    padding: 4px 8px;
+    border: 1.5px solid var(--neo-ink);
+    border-radius: 1px;
+    color: var(--neo-ink);
+    font: 750 10px/1.4 var(--neo-font-mono);
+    letter-spacing: .04em;
+}
+
+body.neo .label-default { background: var(--neo-paper-deep); }
+body.neo .label-primary { background: var(--neo-coral); }
+body.neo .label-success { background: var(--neo-leaf); }
+body.neo .label-info    { background: var(--neo-blue); }
+body.neo .label-warning { background: var(--neo-sun); }
+body.neo .label-danger  { background: var(--neo-accent-deep); color: var(--neo-sheet-strong); }
+
+/* 4.7 模态框 */
+body.neo .modal-content {
+    border: var(--neo-line-heavy);
+    border-radius: 3px;
+    background: var(--neo-sheet-strong);
+    box-shadow: 9px 9px 0 var(--neo-shadow);
+}
+
+body.neo .modal-header {
+    padding: 16px 20px;
+    border-bottom: var(--neo-line-heavy);
+    background: linear-gradient(100deg,
+                var(--neo-sun) 0 66%,
+                var(--neo-rose) 66% 84%,
+                var(--neo-teal) 84% 100%);
+}
+
+body.neo .modal-title {
+    color: var(--neo-ink);
+    font-weight: 850;
+    letter-spacing: -.03em;
+}
+
+body.neo .modal-body {
+    color: var(--neo-ink);
+    font-size: 14px;
+}
+
+body.neo .modal-footer {
+    border-top: var(--neo-line);
+    background: var(--neo-paper);
+}
+
+body.neo .modal-backdrop.in {
+    opacity: .55;
+}
+
+/* 4.8 下拉菜单 */
+body.neo .dropdown-menu {
+    border: var(--neo-line-heavy);
+    border-radius: 2px;
+    background: var(--neo-sheet-strong);
+    box-shadow: var(--neo-hard-shadow);
+    padding: 5px;
+}
+
+body.neo .dropdown-menu > li > a {
+    padding: 8px 12px;
+    border-radius: 1px;
+    color: var(--neo-ink);
+    font-weight: 650;
+}
+
+body.neo .dropdown-menu > li > a:hover,
+body.neo .dropdown-menu > li > a:focus {
+    background: var(--neo-accent-soft);
+    color: var(--neo-ink);
+}
+
+body.neo .dropdown-menu .divider {
+    margin: 5px 0;
+    background: var(--neo-ink);
+    opacity: .22;
+}
+
+/* 4.9 分页 */
+body.neo .pagination > li > a,
+body.neo .pagination > li > span {
+    border: var(--neo-line);
+    border-radius: 2px !important;
+    margin: 0 3px;
+    background: var(--neo-sheet);
+    color: var(--neo-ink);
+    font-weight: 700;
+    box-shadow: 2px 2px 0 var(--neo-shadow);
+}
+
+body.neo .pagination > .active > a,
+body.neo .pagination > .active > span {
+    border-color: var(--neo-ink);
+    background: var(--neo-coral);
+    color: var(--neo-ink);
+}
+
+body.neo .pagination > li > a:hover {
+    background: var(--neo-paper-deep);
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--neo-shadow);
+}
+
+/* ---------------------------------------------------------------------------
+   5. 页面排版件（各页可选使用）
+   --------------------------------------------------------------------------- */
+
+/* 页头：标题 + 副标题 + 右侧"印刷色块"戳记 */
+body.neo .neo-page-head {
+    position: relative;
+    margin: 0 0 26px;
+    padding: 0 0 16px;
+    border-bottom: var(--neo-line-heavy);
+}
+
+body.neo .neo-eyebrow {
+    display: inline-block;
+    margin-bottom: 9px;
+    padding: 4px 8px;
+    border: 2px solid var(--neo-ink);
+    background: color-mix(in srgb, var(--neo-teal) 30%, var(--neo-sheet));
+    color: var(--neo-ink);
+    font: 800 9px/1 var(--neo-font-mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+}
+
+body.neo .neo-page-head h1,
+body.neo .neo-page-head h2 {
+    margin: 0;
+    color: var(--neo-ink);
+    font-size: clamp(26px, 2.6vw, 38px);
+    font-weight: 860;
+    letter-spacing: -.055em;
+    line-height: 1.05;
+}
+
+body.neo .neo-page-head p {
+    max-width: 64ch;
+    margin: 8px 0 0;
+    color: var(--neo-ink-soft);
+    font-size: 13.5px;
+}
+
+/* 统计条：多色印刷最集中的地方 */
+body.neo .neo-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0;
+    margin-bottom: 26px;
+    border: var(--neo-line-heavy);
+    border-radius: 2px;
+    background: var(--neo-sheet);
+    box-shadow: var(--neo-hard-shadow);
+    overflow: hidden;
+}
+
+body.neo .neo-strip > div {
+    flex: 1 1 150px;
+    padding: 15px 18px;
+    border-right: var(--neo-line);
+}
+
+body.neo .neo-strip > div:last-child {
+    border-right: 0;
+}
+
+body.neo .neo-strip > div:nth-child(1) { background: color-mix(in srgb, var(--neo-coral) 30%, var(--neo-sheet)); }
+body.neo .neo-strip > div:nth-child(2) { background: color-mix(in srgb, var(--neo-teal) 30%, var(--neo-sheet)); }
+body.neo .neo-strip > div:nth-child(3) { background: color-mix(in srgb, var(--neo-sun) 34%, var(--neo-sheet)); }
+body.neo .neo-strip > div:nth-child(4) { background: color-mix(in srgb, var(--neo-rose) 28%, var(--neo-sheet)); }
+
+body.neo .neo-strip span {
+    display: block;
+    color: var(--neo-ink-soft);
+    font: 750 9px/1 var(--neo-font-mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+
+body.neo .neo-strip strong {
+    display: block;
+    margin-top: 6px;
+    color: var(--neo-ink);
+    font-size: 25px;
+    font-weight: 860;
+    letter-spacing: -.04em;
+}
+
+/* 通用卡片网格 */
+body.neo .neo-section-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 34px 0 16px;
+    padding-bottom: 10px;
+    border-bottom: var(--neo-line-heavy);
+    color: var(--neo-ink);
+    font-size: 17px;
+    font-weight: 840;
+    letter-spacing: -.035em;
+}
+
+body.neo .neo-section-title:first-child {
+    margin-top: 0;
+}
+
+/* 标题前的小色块，四色循环 —— 与侧边栏、卡片同一套印刷语言 */
+body.neo .neo-section-title::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    flex: 0 0 auto;
+    border: 2px solid var(--neo-ink);
+    background: var(--neo-coral);
+}
+
+body.neo .neo-section-title:nth-of-type(3n+2)::before { background: var(--neo-teal); }
+body.neo .neo-section-title:nth-of-type(3n+3)::before { background: var(--neo-sun); }
+
+body.neo .neo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 18px;
+}
+
+body.neo .neo-card {
+    display: block;
+    padding: 18px;
+    border: var(--neo-line);
+    border-radius: 2px;
+    background: var(--neo-sheet);
+    box-shadow: var(--neo-hard-shadow-sm);
+    color: var(--neo-ink);
+    text-decoration: none;
+    transition: transform var(--neo-motion) var(--neo-ease),
+                box-shadow var(--neo-motion) var(--neo-ease),
+                background-color var(--neo-motion) ease;
+}
+
+body.neo .neo-card:hover,
+body.neo .neo-card:focus {
+    color: var(--neo-ink);
+    text-decoration: none;
+    transform: translate(-3px, -3px);
+    box-shadow: 6px 6px 0 var(--neo-shadow);
+}
+
+body.neo .neo-card:active {
+    transform: translate(1px, 1px);
+    box-shadow: 0 0 0 var(--neo-shadow);
+}
+
+body.neo .neo-card h3 {
+    margin: 0 0 8px;
+    font-size: 17px;
+    font-weight: 820;
+    letter-spacing: -.035em;
+}
+
+body.neo .neo-card p {
+    margin: 0;
+    color: var(--neo-ink-soft);
+    font-size: 13px;
+}
+
+body.neo .neo-card .neo-card-mark {
+    width: 34px;
+    height: 34px;
+    margin-bottom: 12px;
+    border: var(--neo-line);
+    background: var(--neo-coral);
+}
+
+body.neo .neo-card:nth-child(4n+2) .neo-card-mark { background: var(--neo-teal); }
+body.neo .neo-card:nth-child(4n+3) .neo-card-mark { background: var(--neo-sun); }
+body.neo .neo-card:nth-child(4n+4) .neo-card-mark { background: var(--neo-rose); }
+
+/* ---------------------------------------------------------------------------
+   5.1 图片主视觉（hero）
+   ---------------------------------------------------------------------------
+   用法：<div class="neo-hero"><div class="neo-hero-inner">…</div></div>
+   图片通过内联 style 的 --hero-img 传入，因此同一套样式可以服务多张图。
+
+   为什么叠一层渐变遮罩：照片本身明暗差极大（这张既有近白的天空也有深色山体），
+   白色文字直接压上去会有一半读不清。遮罩从左上到右下逐渐变深，
+   同时给下半部加一道更重的底，保证正文始终有对比度。
+   --------------------------------------------------------------------------- */
+
+body.neo .neo-hero {
+    position: relative;
+    margin-bottom: 26px;
+    border: var(--neo-line-heavy);
+    border-radius: 3px;
+    background-image: var(--hero-img);
+    background-size: cover;
+    background-position: center 42%;
+    background-color: var(--neo-paper-deep);
+    box-shadow: var(--neo-hard-shadow);
+    overflow: hidden;
+}
+
+body.neo .neo-hero::after {
+    /* 遮罩：斜向主渐变 + 底部加重，保证任意位置的文字都有对比 */
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(120deg,
+            color-mix(in srgb, var(--neo-ink) 74%, transparent) 0%,
+            color-mix(in srgb, var(--neo-ink) 40%, transparent) 46%,
+            color-mix(in srgb, var(--neo-ink) 58%, transparent) 100%),
+        linear-gradient(0deg,
+            color-mix(in srgb, var(--neo-ink) 62%, transparent) 0%,
+            transparent 58%);
+}
+
+body.neo .neo-hero-inner {
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+    padding: 62px 40px 54px;
+}
+
+body.neo .neo-hero .neo-eyebrow {
+    border-color: var(--neo-ink);
+    background: var(--neo-sun);
+    color: var(--neo-ink);
+}
+
+body.neo .neo-hero h1 {
+    margin: 0;
+    color: #fffdf8;
+    font-size: clamp(30px, 3.6vw, 52px);
+    font-weight: 860;
+    line-height: 1.02;
+    letter-spacing: -.055em;
+    text-shadow: 3px 3px 0 color-mix(in srgb, var(--neo-ink) 88%, transparent);
+}
+
+body.neo .neo-hero p {
+    max-width: 54ch;
+    margin: 14px 0 0;
+    color: #f4efe4;
+    font-size: 15px;
+    line-height: 1.65;
+    text-shadow: 2px 2px 0 color-mix(in srgb, var(--neo-ink) 72%, transparent);
+}
+
+body.neo .neo-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+body.neo .neo-hero-actions .btn {
+    box-shadow: 3px 3px 0 var(--neo-ink);
+}
+
+/* 首页的统计条压在主视觉下沿，像贴在照片上的一条印刷色带 */
+body.neo .neo-strip.neo-strip-raised {
+    margin-top: -46px;
+    margin-bottom: 30px;
+    position: relative;
+    z-index: 2;
+    margin-left: 26px;
+    margin-right: 26px;
+}
+
+@media (max-width: 767px) {
+    body.neo .neo-hero-inner {
+        padding: 40px 20px 34px;
+    }
+
+    body.neo .neo-strip.neo-strip-raised {
+        margin: -22px 0 24px;
+    }
+}
+
+/* ---------------------------------------------------------------------------
+   5.2 检索页：状态相关的搜索框布局
+   ---------------------------------------------------------------------------
+   空白态（neo-query-empty）：搜索框竖直居中 —— 页面只有这一个元素时，
+       贴顶会显得像没加载完。
+   上方态（neo-query-top）：贴顶 —— 有结果/有提示/有历史时，空间要留给内容。
+
+   实现要点：用 min-height 而不是 height，配合 flex 的 center，
+   内容变高时容器自然被撑开、不会溢出；再用 min-height 而非固定值，
+   侧边栏折叠、窗口变矮时都不会把搜索框挤出去。
+   --------------------------------------------------------------------------- */
+
+body.neo .neo-search-stage {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+}
+
+/* 空白态：占满可视区并居中。减去顶部/底部留白，避免出现滚动条。 */
+body.neo.neo-query-empty .neo-search-stage {
+    min-height: calc(100vh - 190px);
+    justify-content: center;
+    align-items: center;
+}
+
+body.neo .neo-search-wrap {
+    width: 100%;
+    max-width: 620px;
+}
+
+body.neo.neo-query-empty .neo-search-wrap {
+    padding: 30px 26px;
+    border: var(--neo-line-heavy);
+    border-radius: 3px;
+    background: var(--neo-sheet);
+    box-shadow: var(--neo-hard-shadow);
+}
+
+/* 上方态：不要边框和底色，避免和下方结果面板叠成"两层卡片" */
+body.neo.neo-query-top .neo-search-wrap {
+    max-width: 760px;
+    margin-bottom: 22px;
+}
+
+/* 上方态需要一点上边距：搜索框紧贴视口顶边会显得像被裁掉了。
+   这一段刻意做成"上方态专属" —— 空白态由 flex 居中，两者的间距需求不同。 */
+body.neo.neo-query-top .neo-search-stage {
+    padding-top: 30px;
+}
+
+body.neo .neo-search-title {
+    margin: 0 0 6px;
+    color: var(--neo-ink);
+    font-size: clamp(22px, 2.2vw, 30px);
+    font-weight: 860;
+    letter-spacing: -.05em;
+}
+
+body.neo .neo-search-hint {
+    margin: 0 0 16px;
+    color: var(--neo-ink-soft);
+    font-size: 13px;
+}
+
+/* 搜索输入组：让输入框吃掉整行宽度，按钮保持自己的宽度 */
+body.neo .neo-search-wrap .input-group {
+    display: flex;
+    width: 100%;
+}
+
+body.neo .neo-search-wrap .input-group .form-control {
+    flex: 1 1 auto;
+    width: auto;
+}
+
+body.neo .neo-search-wrap .input-group-btn {
+    flex: 0 0 auto;
+    width: auto;
+    white-space: nowrap;
+}
+
+body.neo .neo-search-wrap .input-group-btn .btn {
+    height: 100%;
+}
+
+/* 查询历史：小色块，点一下重搜 */
+body.neo .neo-history {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: var(--neo-line);
+}
+
+body.neo .neo-history-label {
+    display: block;
+    margin-bottom: 9px;
+    color: var(--neo-ink-faint);
+    font: 700 9px/1 var(--neo-font-mono);
+    letter-spacing: .16em;
+    text-transform: uppercase;
+}
+
+body.neo .neo-history-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+body.neo .neo-history-form {
+    display: inline-block;
+    margin: 0;
+}
+
+body.neo .neo-chip {
+    padding: 5px 11px;
+    border: var(--neo-line);
+    border-radius: 2px;
+    background: var(--neo-sheet);
+    box-shadow: 2px 2px 0 var(--neo-shadow);
+    color: var(--neo-ink);
+    font-size: 12.5px;
+    font-weight: 700;
+    transition: transform var(--neo-motion) var(--neo-ease),
+                box-shadow var(--neo-motion) var(--neo-ease),
+                background-color var(--neo-motion) ease;
+}
+
+body.neo .neo-chip:hover {
+    background: color-mix(in srgb, var(--neo-teal) 30%, var(--neo-sheet));
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 var(--neo-shadow);
+}
+
+body.neo .neo-chip:active {
+    transform: translate(1px, 1px);
+    box-shadow: 0 0 0 var(--neo-shadow);
+}
+
+/* 窄屏：居中态不再撑满高度，避免小屏上搜索框飘在半空 */
+@media (max-width: 900px) {
+    body.neo.neo-query-empty .neo-search-stage {
+        min-height: auto;
+        padding: 26px 0 10px;
+    }
+}
+
+/* ---------------------------------------------------------------------------
+   6. 响应式
+   --------------------------------------------------------------------------- */
+
+/* 窄屏：侧边栏变成顶部横条，导航改为横向滚动 */
+@media (max-width: 900px) {
+    :root {
+        --neo-rail: 0px;
+    }
+
+    body.neo {
+        padding-left: 0;
+    }
+
+    .neo-rail {
+        position: relative;
+        width: 100%;
+        height: auto;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        border-right: 0;
+        border-bottom: var(--neo-line-heavy);
+    }
+
+    .neo-rail .neo-brand {
+        padding: 0;
+        border-bottom: 0;
+    }
+
+    .neo-rail .neo-brand-mark {
+        width: 38px;
+        height: 38px;
+        margin-bottom: 0;
+        font-size: 18px;
+        line-height: 34px;
+    }
+
+    .neo-rail .neo-brand-sub {
+        display: none;
+    }
+
+    .neo-rail .neo-group {
+        display: contents;
+    }
+
+    .neo-rail .neo-group-label {
+        display: none;
+    }
+
+    .neo-rail nav {
+        display: flex;
+        flex: 1 1 100%;
+        gap: 6px;
+        overflow-x: auto;
+        padding: 3px 1px 5px;
+    }
+
+    .neo-rail .neo-link {
+        flex: 0 0 auto;
+        margin-bottom: 0;
+        white-space: nowrap;
+    }
+
+    .neo-rail .neo-foot {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        border-top: 0;
+    }
+
+    .neo-rail .neo-user {
+        margin-bottom: 0;
+        max-width: 190px;
+    }
+
+    body.neo .neo-content {
+        padding: 20px 16px 60px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.neo *,
+    body.neo *::before,
+    body.neo *::after {
+        animation-duration: .001ms !important;
+        transition-duration: .001ms !important;
+    }
+}

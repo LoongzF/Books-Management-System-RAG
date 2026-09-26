@@ -9,7 +9,9 @@
 <html>
 <head>
     <title>图书信息添加</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" href="css/bootstrap.min.css">
+    <link rel="stylesheet" href="css/neo-brutalism.css">
     <script src="js/jquery-3.2.1.js"></script>
     <script src="js/bootstrap.min.js" ></script>
     <style>
@@ -19,10 +21,10 @@
     </style>
 
 </head>
-<body>
-<%-- 导航栏（Task 7 抽取为共享片段，含「智能问答」入口） --%><%@ include file="/WEB-INF/jspf/navbar.jspf" %>
+<body class="neo">
+<%-- 导航栏（Task 7 抽取为共享片段，含「智能问答」入口） --%><%@ include file="/WEB-INF/jspf/sidebar.jspf" %>
 
-<div style="position: relative;top: 10%;width: 80%;margin-left: 10%">
+<div class="neo-pad-fix neo-fill">
             <form action="book_add_do.html" method="post" id="addbook" >
                 <div class="form-group">
                     <label for="name">图书名</label>

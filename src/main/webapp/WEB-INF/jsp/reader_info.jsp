@@ -10,7 +10,9 @@
 <html>
 <head>
     <title>${readercard.name}的主页</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" href="css/bootstrap.min.css">
+    <link rel="stylesheet" href="css/neo-brutalism.css">
     <script src="js/jquery-3.2.1.js"></script>
     <script src="js/bootstrap.min.js" ></script>
     <style>
@@ -19,8 +21,8 @@
         }
     </style>
 </head>
-<body>
-<%-- 导航栏（Task 7 抽取为共享片段，含「智能问答」入口） --%><c:set var="navSide" value="reader"/><c:set var="activeMenu" value="info"/><%@ include file="/WEB-INF/jspf/navbar.jspf" %>
+<body class="neo neo-reader">
+<%-- 导航栏（Task 7 抽取为共享片段，含「智能问答」入口） --%><c:set var="navSide" value="reader"/><c:set var="activeMenu" value="info"/><%@ include file="/WEB-INF/jspf/sidebar.jspf" %>
 <c:if test="${!empty succ}">
     <div class="alert alert-success alert-dismissable">
         <button type="button" class="close" data-dismiss="alert"

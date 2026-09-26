@@ -10,7 +10,9 @@
 <html>
 <head>
     <title>图书馆首页</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" href="css/bootstrap.min.css">
+    <link rel="stylesheet" href="css/neo-brutalism.css">
     <script src="js/jquery-3.2.1.js"></script>
     <script src="js/bootstrap.min.js" ></script>
     <script src="js/js.cookie.js"></script>
@@ -45,7 +47,7 @@
             });
     </script>
 </head>
-<body>
+<body class="neo">
 <c:if test="${!empty error}">
     <script>
             alert("${error}");

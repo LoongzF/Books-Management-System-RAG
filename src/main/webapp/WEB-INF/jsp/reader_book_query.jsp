@@ -1,72 +1,72 @@
-<%@ page import="com.book.domain.Book" %><%--
-  Created by IntelliJ IDEA.
-  User: 君行天下
-  Date: 2017/7/24
-  Time: 19:25
-  To change this template use File | Settings | File Templates.
+<%--
+  读者端图书查询页。
+
+  搜索框位置是**状态相关**的（本次改动）：
+    · 空白态 —— 从没检索过、也没有历史：搜索框竖直居中，页面不空荡；
+    · 上方态 —— 有结果、有错误、或已有历史：搜索框贴到内容区顶部，把空间让给结果。
+  判据只有一处：body 上的 neo-query-top 类。布局全在 CSS 里，
+  因此"什么时候居中"这件事不需要在多个地方重复判断。
 --%>
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <html>
 <head>
-    <title>全部图书信息</title>
+    <title>图书查询</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" href="css/bootstrap.min.css">
+    <link rel="stylesheet" href="css/neo-brutalism.css">
     <script src="js/jquery-3.2.1.js"></script>
     <script src="js/bootstrap.min.js" ></script>
-    <style>
-        body{
-            background-color: rgb(240,242,245);
-        }
-    </style>
 </head>
-<body>
+<body class="neo neo-reader ${(empty books && empty error && empty newQuery && empty sessionScope.readerQueryHistory) ? 'neo-query-empty' : 'neo-query-top'}">
 
-<%-- 导航栏（Task 7 抽取为共享片段，含「智能问答」入口） --%><c:set var="navSide" value="reader"/><c:set var="activeMenu" value="querybook"/><%@ include file="/WEB-INF/jspf/navbar.jspf" %>
+<%-- 导航栏（本次重构改为左侧竖版侧边栏） --%><c:set var="navSide" value="reader"/><c:set var="activeMenu" value="querybook"/><%@ include file="/WEB-INF/jspf/sidebar.jspf" %>
 
+<div class="neo-search-stage">
+    <div class="neo-search-wrap">
+        <span class="neo-eyebrow">SEARCH / 馆藏检索</span>
+        <h1 class="neo-search-title">找一本书</h1>
+        <p class="neo-search-hint">输入书名、作者或图书号，例如「东野圭吾」「人类简史」。</p>
+        <form method="post" action="reader_querybook_do.html" class="form-inline" id="searchform">
+            <div class="input-group">
+                <input type="text" placeholder="输入图书号或图书名" class="form-control" id="search" name="searchWord">
+                <span class="input-group-btn">
+                    <input type="submit" value="搜索" class="btn btn-primary">
+                </span>
+            </div>
+        </form>
 
-<div style="padding: 30px 550px 10px">
-    <form   method="post" action="reader_querybook_do.html" class="form-inline"  id="searchform">
-        <div class="input-group">
-            <input type="text" placeholder="输入图书号或图书名" class="form-control" id="search" name="searchWord" class="form-control">
-            <span class="input-group-btn">
-                            <input type="submit" value="搜索" class="btn btn-default">
-            </span>
-        </div>
-    </form>
-    <script>
-        function mySubmit(flag){
-            return flag;
-        }
-        $("#searchform").submit(function () {
-            var val=$("#search").val();
-            if(val==''){
-                alert("请输入关键字");
-                return mySubmit(false);
-            }
-        })
-    </script>
+        <%-- 查询历史：点一下即可重搜。只在有过检索后出现。 --%>
+        <c:if test="${not empty sessionScope.readerQueryHistory}">
+            <div class="neo-history">
+                <span class="neo-history-label">历史查询</span>
+                <div class="neo-history-items">
+                    <c:forEach items="${sessionScope.readerQueryHistory}" var="q">
+                        <form method="post" action="reader_querybook_do.html" class="neo-history-form">
+                            <input type="hidden" name="searchWord" value="<c:out value='${q}'/>">
+                            <button type="submit" class="neo-chip"><c:out value="${q}"></c:out></button>
+                        </form>
+                    </c:forEach>
+                </div>
+            </div>
+        </c:if>
+    </div>
 </div>
-<div style="position: relative;top: 10%">
-    <c:if test="${!empty succ}">
-        <div class="alert alert-success alert-dismissable">
-            <button type="button" class="close" data-dismiss="alert"
-                    aria-hidden="true">
-                &times;
-            </button>
-                ${succ}
-        </div>
-    </c:if>
-    <c:if test="${!empty error}">
-        <div class="alert alert-danger alert-dismissable">
-            <button type="button" class="close" data-dismiss="alert"
-                    aria-hidden="true">
-                &times;
-            </button>
-                ${error}
-        </div>
-    </c:if>
-</div>
-<c:if test="${!empty books}">
+
+<c:if test="${not empty succ}">
+    <div class="alert alert-success alert-dismissable">
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
+        ${succ}
+    </div>
+</c:if>
+<c:if test="${not empty error}">
+    <div class="alert alert-danger alert-dismissable">
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
+        ${error}
+    </div>
+</c:if>
+
+<c:if test="${not empty books}">
     <div class="panel panel-default">
         <div class="panel-heading">
             <h3 class="panel-title">
@@ -95,10 +95,10 @@
                         <td><c:out value="${book.isbn}"></c:out></td>
                         <td><c:out value="${book.price}"></c:out></td>
                         <c:if test="${book.state==1}">
-                            <td>在馆</td>
+                            <td><span class="label label-success">在馆</span></td>
                         </c:if>
                         <c:if test="${book.state==0}">
-                            <td>借出</td>
+                            <td><span class="label label-warning">已借出</span></td>
                         </c:if>
                         <td><a href="readerbookdetail.html?bookId=<c:out value="${book.bookId}"></c:out>"><button type="button" class="btn btn-success btn-xs">详情</button></a></td>
                     </tr>
@@ -109,6 +109,14 @@
     </div>
 </c:if>
 
+<script>
+    $("#searchform").submit(function () {
+        if ($("#search").val() === '') {
+            alert("请输入关键字");
+            return false;
+        }
+    });
+</script>
 
 </body>
 </html>

@@ -1,9 +1,12 @@
 
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <html>
 <head>
     <title>${readercard.name}的主页</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" href="css/bootstrap.min.css">
+    <link rel="stylesheet" href="css/neo-brutalism.css">
     <script src="js/jquery-3.2.1.js"></script>
     <script src="js/bootstrap.min.js" ></script>
     <style>
@@ -12,8 +15,13 @@
         }
     </style>
 </head>
-<body>
-<%-- 导航栏（Task 7 抽取为共享片段，含「智能问答」入口） --%><% pageContext.setAttribute("navSide", "reader"); pageContext.setAttribute("activeMenu", "querybook"); %><%@ include file="/WEB-INF/jspf/navbar.jspf" %>
+<body class="neo neo-reader">
+<%-- 导航栏（本次重构改为左侧竖版侧边栏）。
+     注意 activeMenu 必须是 'info'：本页属于「个人信息」。原先是 'querybook'，
+     会把侧边栏高亮错打到「图书查询」上。侧边栏按请求路径推导本来也能得出 info，
+     但这里显式声明，免得两套判据日后再次分叉。
+     原先用 scriptlet 设这两个变量，改为 c:set —— taglib 已在本页声明，无需 scriptlet。 --%>
+<c:set var="navSide" value="reader"/><c:set var="activeMenu" value="info"/><%@ include file="/WEB-INF/jspf/sidebar.jspf" %>
 <div class="col-xs-5 col-md-offset-3">
     <div class="panel panel-default">
         <div class="panel-heading">

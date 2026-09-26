@@ -10,7 +10,9 @@
 <html>
 <head>
     <title>《 ${detail.name}》</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" href="css/bootstrap.min.css">
+    <link rel="stylesheet" href="css/neo-brutalism.css">
     <script src="js/jquery-3.2.1.js"></script>
     <script src="js/bootstrap.min.js" ></script>
     <style>
@@ -20,10 +22,10 @@
     </style>
 
 </head>
-<body>
-<%-- 导航栏（Task 7 抽取为共享片段，含「智能问答」入口） --%><%@ include file="/WEB-INF/jspf/navbar.jspf" %>
+<body class="neo">
+<%-- 导航栏（Task 7 抽取为共享片段，含「智能问答」入口） --%><%@ include file="/WEB-INF/jspf/sidebar.jspf" %>
 
-<div class="col-xs-6 col-md-offset-3" style="position: relative;top: 10%">
+<div class="col-xs-6 col-md-offset-3">
     <div class="panel panel-primary">
         <div class="panel-heading">
             <h3 class="panel-title">《 ${detail.name}》</h3>

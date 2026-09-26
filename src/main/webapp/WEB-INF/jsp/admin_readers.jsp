@@ -3,7 +3,9 @@
 <html>
 <head>
     <title>全部读者</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" href="css/bootstrap.min.css">
+    <link rel="stylesheet" href="css/neo-brutalism.css">
     <script src="js/jquery-3.2.1.js"></script>
     <script src="js/bootstrap.min.js" ></script>
     <style>
@@ -13,12 +15,12 @@
     </style>
 
 </head>
-<body>
+<body class="neo">
 <c:if test="${!empty info}">
     <script>alert("${info}");window.location.href="allreaders.html"</script>
 </c:if>
-<%-- 导航栏（Task 7 抽取为共享片段，含「智能问答」入口） --%><%@ include file="/WEB-INF/jspf/navbar.jspf" %>
-<div style="position: relative;top: 15%">
+<%-- 导航栏（Task 7 抽取为共享片段，含「智能问答」入口） --%><%@ include file="/WEB-INF/jspf/sidebar.jspf" %>
+<div class="neo-pad-fix">
 <c:if test="${!empty succ}">
     <div class="alert alert-success alert-dismissable">
         <button type="button" class="close" data-dismiss="alert"
@@ -40,7 +42,7 @@
 </div>
 
 
-<div class="panel panel-default" style="position:relative;top: 80px;width: 90%;margin-left: 5%">
+<div class="panel panel-default neo-pad-fix neo-fill">
     <div class="panel-heading">
         <h3 class="panel-title">
             全部读者

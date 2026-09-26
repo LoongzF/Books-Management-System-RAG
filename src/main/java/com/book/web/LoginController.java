@@ -1,9 +1,13 @@
 package com.book.web;
 
 import com.book.domain.Admin;
+import com.book.domain.Book;
 import com.book.domain.ReaderCard;
 import com.book.domain.ReaderInfo;
+import com.book.service.BookService;
 import com.book.service.LoginService;
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -15,18 +19,36 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import java.util.ArrayList;
 import java.util.HashMap;
 
 //标注为一个Spring mvc的Controller
 @Controller
 public class LoginController {
 
+    private static final Log log = LogFactory.getLog(LoginController.class);
+
     private LoginService loginService;
+
+    /**
+     * 读者首页要展示馆藏概览，因此这里需要一个图书服务。
+     *
+     * <p>用可选 setter（{@code required = false}）而非必需依赖：本控制器同时负责登录、
+     * 登出、404 兜底等**基础功能**，不该因为图书服务装配不上就整个起不来 ——
+     * 与 {@code AdminContextBuilder.setBookStateProvider} 同一fail-soft 约定。
+     * 取不到时首页退化为不显示馆藏统计，页面其余部分照常。
+     */
+    private BookService bookService;
 
 
     @Autowired
     public void setLoginService(LoginService loginService) {
         this.loginService = loginService;
+    }
+
+    @Autowired(required = false)
+    public void setBookService(BookService bookService) {
+        this.bookService = bookService;
     }
 
     //负责处理login.html请求
@@ -79,14 +101,66 @@ public class LoginController {
     @RequestMapping("/admin_main.html")
     public ModelAndView toAdminMain(HttpServletResponse response) {
 
-            return new ModelAndView("admin_main");
+        ModelAndView modelAndView = new ModelAndView("admin_main");
+        // 管理端首页原本也只有一张背景图、没有任何正文。这里补上馆藏概览。
+        // 与 toReaderMain 同构：bookService 是可选依赖，为 null 时首页照常渲染，只是不显示统计。
+        if (bookService != null) {
+            try {
+                ArrayList<Book> books = bookService.getAllBooks();
+                int onShelf = 0;
+                int lentOut = 0;
+                if (books != null) {
+                    for (Book book : books) {
+                        if (book.getState() == 1) {
+                            onShelf++;
+                        } else {
+                            lentOut++;
+                        }
+                    }
+                }
+                modelAndView.addObject("totalBooks", books == null ? 0 : books.size());
+                modelAndView.addObject("onShelfBooks", onShelf);
+                modelAndView.addObject("lentOutBooks", lentOut);
+            } catch (Exception e) {
+                // 同 toReaderMain：统计失败不该让首页打不开
+                log.warn("管理端首页读取馆藏概览失败，本次不展示统计：" + e.getMessage());
+            }
+        }
+        return modelAndView;
     }
 
 
     @RequestMapping("/reader_main.html")
     public ModelAndView toReaderMain(HttpServletResponse response) {
 
-        return new ModelAndView("reader_main");
+        ModelAndView modelAndView = new ModelAndView("reader_main");
+        // 首页原本是一片空白（JSP 里只有导航，没有任何内容）。这里补上馆藏概览，
+        // 让读者一进来就知道馆里有什么、能不能借。
+        // bookService 是可选依赖：为 null 时首页仍可渲染，只是不显示统计。
+        if (bookService != null) {
+            try {
+                ArrayList<Book> books = bookService.getAllBooks();
+                int onShelf = 0;
+                int lentOut = 0;
+                if (books != null) {
+                    for (Book book : books) {
+                        if (book.getState() == 1) {
+                            onShelf++;
+                        } else {
+                            lentOut++;
+                        }
+                    }
+                    modelAndView.addObject("recentBooks", books.subList(0, Math.min(6, books.size())));
+                }
+                modelAndView.addObject("totalBooks", books == null ? 0 : books.size());
+                modelAndView.addObject("onShelfBooks", onShelf);
+                modelAndView.addObject("lentOutBooks", lentOut);
+            } catch (Exception e) {
+                // 首页统计失败不该让首页打不开：记录后按"无统计"渲染
+                log.warn("读者首页读取馆藏概览失败，本次不展示统计：" + e.getMessage());
+            }
+        }
+        return modelAndView;
     }
 
     // RAG 问答页。每个页面在这里各占一条映射，与上面两个 *_main.html 同构。

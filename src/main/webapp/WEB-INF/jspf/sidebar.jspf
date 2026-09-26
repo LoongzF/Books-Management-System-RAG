@@ -1,0 +1,108 @@
+<%--
+  sidebar.jspf —— 全站左侧竖版导航（取代原横向 navbar.jspf）。
+
+  调用方式与原来一致，各页只需把 include 目标换成本文件：
+      <%@ include file="/WEB-INF/jspf/sidebar.jspf" %>
+
+  页面主体的让位由 CSS 完成（body.neo 有 padding-left: var(--neo-rail)），
+  因此本片段之外不需要任何 wrapper 元素，也不必改各页 body 标签。
+
+  端别判定：调用页设的 navSide == 'reader' 即读者端，缺省为管理端（沿用原约定）。
+  菜单高亮：由实际请求路径推导，两种路径都取不到时退化为无高亮，**不报错**。
+
+  两条必须遵守的既有纪律（都是实测踩过的坑，勿改）：
+    1. 必须用静态包含 <%@ include %>。用 <jsp:include> 会被 DispatcherServlet 接住，
+       落到 LoginController 的 "*" catch-all，**渲染 404 页并返回 HTTP 200** ——
+       导航条无声消失且没有任何报错。
+    2. 本文件必须自带 pageEncoding="UTF-8"。否则 Jasper 按 ISO-8859-1 读片段，
+       只有侧边栏的中文双重编码，页面其余部分正常 —— 最容易蒙混过关的失效模式。
+
+  EL 写法上的两条实测约束（改这个文件前务必读）：
+    a) **不要用 c:choose / c:when 来算这个变量**。实测：`<c:choose><c:when
+       test="${navSide == 'reader'}">` 里 set 出来的变量，紧随其后的 `${...}`
+       读出来是空串，而同一个条件写成 EL 三元 `${navSide == 'reader' ? ...}`
+       却正确求值为 true。本片段因此**全程只用 c:set + EL 三元**，
+       与 navbar.jspf 注释里"EL 三元可用、c:choose 会引入空行"的经验一致。
+    b) **不要用 substring(0, indexOf('.'))**。请求路径不含 '.' 时 indexOf 返回 -1，
+       `substring(0,-1)` 会抛 JspELException 让整页 500。故下面一律用
+       `endsWith` 判断 + `substring(0, len-4)` 这类索引恒合法的写法。
+--%><%@ page pageEncoding="UTF-8" %><%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<c:set var="sbIsReader" value="${navSide == 'reader'}" />
+<%-- 取转发后的真实路径：这些 JSP 都由 Controller 转发，requestURI 仍是 .html --%>
+<c:set var="sbPath" value="${empty requestScope['javax.servlet.forward.servlet_path'] ? pageContext.request.servletPath : requestScope['javax.servlet.forward.servlet_path']}" />
+<c:set var="sbNoLead" value="${sbPath.startsWith('/') ? sbPath.substring(1) : sbPath}" />
+<c:set var="sbKey" value="${sbNoLead.endsWith('.html') ? sbNoLead.substring(0, sbNoLead.length() - 5) : sbNoLead}" />
+<c:set var="sbM" value="${activeMenu}" />
+<%--
+  按请求路径推导高亮项。刻意用**并列的 c:if**而不是嵌套 EL 三元：
+     · 嵌套三元每加一个分支都要数括号，本文件已经因为括号层级出过一次错；
+     · 并列 c:if 增删一行即一个分支，且"后写的覆盖先写的"这一顺序语义很好推理。
+  注意 sbKey 是 .html 去掉后的页面名（如 book_add），
+  下面的每个值都必须与侧边栏各 <a> 里比较的那个字符串**逐字一致** ——
+  曾经 book_add 在这里被归成 'books'，而链接比较的是 'bookadd'，
+  结果「增加图书」「增加读者」两项永远拿不到高亮，且没有任何报错。
+--%>
+<c:if test="${empty sbM}">
+    <c:set var="sbM" value="reader_main" />
+    <c:if test="${sbKey == 'reader_main'}"><c:set var="sbM" value="main" /></c:if>
+    <c:if test="${sbKey == 'reader_querybook' || sbKey == 'readerbookdetail'}"><c:set var="sbM" value="querybook" /></c:if>
+    <c:if test="${sbKey == 'mylend' || sbKey == 'reader_lend_list'}"><c:set var="sbM" value="lend" /></c:if>
+    <c:if test="${sbKey == 'reader_info' || sbKey == 'reader_info_edit'}"><c:set var="sbM" value="info" /></c:if>
+    <c:if test="${sbKey == 'reader_rag'}"><c:set var="sbM" value="rag" /></c:if>
+    <c:if test="${sbKey == 'reader_repasswd'}"><c:set var="sbM" value="repasswd" /></c:if>
+
+    <c:if test="${sbKey == 'admin_main'}"><c:set var="sbM" value="home" /></c:if>
+    <c:if test="${sbKey == 'allbooks' || sbKey == 'querybook' || sbKey == 'bookdetail'
+                || sbKey == 'updatebook' || sbKey == 'lendbook'}"><c:set var="sbM" value="books" /></c:if>
+    <c:if test="${sbKey == 'book_add'}"><c:set var="sbM" value="bookadd" /></c:if>
+    <c:if test="${sbKey == 'allreaders' || sbKey == 'reader_edit'}"><c:set var="sbM" value="readers" /></c:if>
+    <c:if test="${sbKey == 'reader_add'}"><c:set var="sbM" value="readeradd" /></c:if>
+    <c:if test="${sbKey == 'lendlist'}"><c:set var="sbM" value="lendlog" /></c:if>
+    <c:if test="${sbKey == 'admin_rag'}"><c:set var="sbM" value="rag" /></c:if>
+    <c:if test="${sbKey == 'admin_repasswd'}"><c:set var="sbM" value="repasswd" /></c:if>
+</c:if>
+<aside class="neo-rail">
+<a class="neo-brand" href="${sbIsReader ? 'reader_main.html' : 'admin_main.html'}"><span class="neo-brand-mark">${sbIsReader ? '读' : '书'}</span><span class="neo-brand-name">${sbIsReader ? '我的图书馆' : '图书管理系统'}</span><span class="neo-brand-sub">${sbIsReader ? 'READER CONSOLE' : 'LIBRARY ADMIN'}</span></a>
+<c:if test="${sbIsReader}">
+<nav>
+<div class="neo-group"><span class="neo-group-label">导航</span>
+<a class="neo-link ${sbM == 'main' ? 'is-active' : ''}" href="reader_main.html">首页</a>
+<a class="neo-link ${sbM == 'querybook' ? 'is-active' : ''}" href="reader_querybook.html">图书查询</a>
+<a class="neo-link ${sbM == 'lend' ? 'is-active' : ''}" href="mylend.html">我的借还</a>
+</div>
+<div class="neo-group"><span class="neo-group-label">智能</span>
+<a class="neo-link ${sbM == 'rag' ? 'is-active' : ''}" href="reader_rag.html">智能问答</a>
+</div>
+<div class="neo-group"><span class="neo-group-label">账户</span>
+<a class="neo-link ${sbM == 'info' ? 'is-active' : ''}" href="reader_info.html">个人信息</a>
+<a class="neo-link ${sbM == 'repasswd' ? 'is-active' : ''}" href="reader_repasswd.html">密码修改</a>
+</div>
+</nav>
+<div class="neo-foot"><a class="neo-user" href="reader_info.html">${readercard.name}<small>READER</small></a><a class="neo-logout" href="login.html">退出登录</a></div>
+</c:if>
+<c:if test="${!sbIsReader}">
+<nav>
+<div class="neo-group"><span class="neo-group-label">总览</span>
+<a class="neo-link ${sbM == 'home' ? 'is-active' : ''}" href="admin_main.html">管理首页</a>
+</div>
+<div class="neo-group"><span class="neo-group-label">图书</span>
+<a class="neo-link ${sbM == 'books' ? 'is-active' : ''}" href="allbooks.html">全部图书</a>
+<a class="neo-link ${sbM == 'bookadd' ? 'is-active' : ''}" href="book_add.html">增加图书</a>
+</div>
+<div class="neo-group"><span class="neo-group-label">读者</span>
+<a class="neo-link ${sbM == 'readers' ? 'is-active' : ''}" href="allreaders.html">全部读者</a>
+<a class="neo-link ${sbM == 'readeradd' ? 'is-active' : ''}" href="reader_add.html">增加读者</a>
+</div>
+<div class="neo-group"><span class="neo-group-label">流通</span>
+<a class="neo-link ${sbM == 'lendlog' ? 'is-active' : ''}" href="lendlist.html">借还日志</a>
+</div>
+<div class="neo-group"><span class="neo-group-label">智能</span>
+<a class="neo-link ${sbM == 'rag' ? 'is-active' : ''}" href="admin_rag.html">智能问答</a>
+</div>
+<div class="neo-group"><span class="neo-group-label">账户</span>
+<a class="neo-link ${sbM == 'repasswd' ? 'is-active' : ''}" href="admin_repasswd.html">密码修改</a>
+</div>
+</nav>
+<div class="neo-foot"><span class="neo-user">${admin.adminId}<small>ADMIN</small></span><a class="neo-logout" href="logout.html">退出登录</a></div>
+</c:if>
+</aside>

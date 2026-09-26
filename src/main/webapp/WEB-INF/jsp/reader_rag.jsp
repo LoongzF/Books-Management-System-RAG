@@ -4,16 +4,17 @@
   引用跳 readerbookdetail.html，且**没有**重建按钮与知识库状态行（读者无此接口，
   /api/rag/reader/rebuild 返回 404）。
 
-  导航栏：Task 7 已把导航抽取为 WEB-INF/jspf/navbar.jspf，本页静态包含它，
-  设 navSide="reader" 走读者端分支、activeMenu="rag" 让自己那一项高亮。
-  片段里「智能问答」紧挨在「密码修改」之前（Ruling L）。
+  导航：本次界面重构已把横向导航改为左侧竖版侧边栏（WEB-INF/jspf/sidebar.jspf），
+  本页静态包含它并设 navSide="reader" 走读者端分支；高亮由侧边栏自行判定。
 --%>
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <html>
 <head>
     <title>智能问答</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" href="css/bootstrap.min.css">
+    <link rel="stylesheet" href="css/neo-brutalism.css">
     <script src="js/jquery-3.2.1.js"></script>
     <script src="js/bootstrap.min.js" ></script>
     <style>
@@ -44,8 +45,8 @@
         }
     </style>
 </head>
-<body>
-<%-- 导航栏（Task 7 抽取为共享片段，含「智能问答」入口） --%><c:set var="navSide" value="reader"/><c:set var="activeMenu" value="rag"/><%@ include file="/WEB-INF/jspf/navbar.jspf" %>
+<body class="neo neo-reader">
+<%-- 导航栏（Task 7 抽取为共享片段，含「智能问答」入口） --%><c:set var="navSide" value="reader"/><c:set var="activeMenu" value="rag"/><%@ include file="/WEB-INF/jspf/sidebar.jspf" %>
 
 <div id="ragMain">
     <div class="row">
